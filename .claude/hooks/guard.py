@@ -5,7 +5,9 @@ WRITE_TOOLS = {"Edit", "Write", "NotebookEdit"}
 
 ALLOWED = {"swift", "swiftlint", "ls", "rg", "grep", "wc", "cat", "sed", "mkdir", "cp", "cd", "git"}
 SWIFT_ALLOWED = {"build", "test", "format", "package", "--version"}
-GIT_ALLOWED = {"status", "diff", "add", "ls-files", "check-ignore"}
+GIT_ALLOWED = {"status", "diff", "add", "ls-files", "check-ignore", "fetch", "pull",
+               "log", "show", "blame", "shortlog", "describe",
+               "rev-parse", "rev-list", "merge-base", "ls-tree", "cat-file"}
 
 
 def refusal(command):
@@ -29,6 +31,11 @@ def refusal(command):
                 return "only swift build, test, format and package are allowed"
             if part[0] == "git" and (len(part) < 2 or part[1] not in GIT_ALLOWED):
                 return "this git command is not on the list"
+            if part[0] == "git" and any(word.startswith("--ou") for word in part):
+                return "git --output writes a file"
+            if part[0] == "git" and part[1] in ("fetch", "pull") and not all(
+                    re.fullmatch(r"\w[\w./-]*", word) for word in part[2:]):
+                return "git fetch and pull take only a remote and branch name"
             if part[0] == "rg" and any(word.startswith("--pre") for word in part):
                 return "rg --pre runs another program"
         part = []
