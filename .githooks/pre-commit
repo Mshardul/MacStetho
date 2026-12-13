@@ -1,0 +1,22 @@
+#!/bin/sh
+# Turn on once with: git config core.hooksPath .githooks
+# Checks what is staged, not what is on disk.
+set -e
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+for tool in gitleaks swiftlint; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool: brew install $tool"; exit 1; }
+done
+
+gitleaks git --pre-commit --staged --redact
+
+staged=$(mktemp -d)
+trap 'rm -rf "$staged"' EXIT
+git checkout-index --all --prefix="$staged/"
+changed=$(git diff --cached --name-only)
+cd "$staged"
+
+sh scripts/personal-data.sh
+if echo "$changed" | grep -qE '\.swift$|^\.swift|^scripts/|^\.githooks/'; then
+    sh scripts/check.sh
+fi

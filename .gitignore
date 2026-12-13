@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+
+# Build output
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.app
+*.dmg
+*.zip
+
+# Signing keys and secrets: never committed
+*.p12
+*.pem
+*.key
+*.cer
+.env
+.env.*
+
+# Anything that may show real data
+Screenshot*.png
+MacStetho-report*
+
+# Kept locally only
+docs/research/
+docs/superpowers/proposals/
+
+# Local tools
+.superpowers/
+.playwright-mcp/
+.claude/settings.local.json

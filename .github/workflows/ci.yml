@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install tools
+        run: brew install swiftlint gitleaks
+      - name: Look for secrets
+        run: gitleaks git --redact .
+      - name: Look for personal data
+        run: sh scripts/personal-data.sh
+      - name: Check format and lint
+        run: sh scripts/check.sh
+      - name: Release build
+        run: swift build -c release -Xswiftc -warnings-as-errors
+      - name: Test with coverage
+        run: swift test --enable-code-coverage -Xswiftc -warnings-as-errors
+      - name: Report coverage
+        run: |
+          python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["data"][0]["totals"]["lines"]; print("Line coverage: %.1f%%" % t["percent"])' "$(swift test --show-codecov-path)"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Build and test before anything becomes public. Uses the files on disk.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+swift build -Xswiftc -warnings-as-errors
+swift test -Xswiftc -warnings-as-errors
