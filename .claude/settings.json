@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(ps *)", "Bash(lsof *)", "Bash(top *)", "Bash(log *)", "Bash(system_profiler *)",
+      "Bash(mdfind *)", "Bash(mdls *)", "Bash(defaults *)", "Bash(docker *)",
+      "Bash(launchctl *)", "Bash(sfltool *)", "Bash(pbpaste *)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyRead": ["~/"],
+      "denyWrite": [".claude", ".githooks", "scripts", ".git/hooks", ".git/config"],
+      "allowRead": [".", "~/.gitconfig", "~/.swiftpm", "~/Library/Caches/org.swift.swiftpm"]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash|Monitor|Read|Grep|Glob|Edit|Write|NotebookEdit", "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\"" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Bash|Monitor|Read|Grep", "hooks": [{ "type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/mask.py\"" }] }
+    ]
+  }
+}
