@@ -262,12 +262,6 @@ MacStetho has its own strong identity: app-wide primary and secondary fonts and 
 
 The living mockup set starts at [mockups/index.html](../../design/mockups/index.html). Its HTML holds no styling; all of it comes from shared CSS files, and screens are built from shared components.
 
-The first approved sketches, all with made-up data:
-
-- [App screens](../../design/mockups/archive/app-screens.html): home, prescription, alert and consent dialog. Its character sketches are replaced by the Shih Tzu doctor.
-- [Doctor moods and preferences](../../design/mockups/archive/doctor-moods-and-preferences.html): gentle face (A), puppy eyes (B) and the mood preference. Its face C and menu bar icons were not chosen.
-- [Menu bar and main icon](../../design/mockups/archive/menu-bar-and-main-icon.html): the chosen menu bar icon is number 3, around the neck.
-
 Remaining screens are settled with mockups before they are built. The visual quality must be high.
 
 ## 10. Releases

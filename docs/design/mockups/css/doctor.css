@@ -1,0 +1,20 @@
+/* Colours and strokes of the doctor. The shapes are in js/components/doctor.js. */
+.dog { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45)); }
+.dog * { stroke-linejoin: round; stroke-linecap: round; }
+.d-coat { fill: var(--dog-coat); stroke: var(--dog-ink); stroke-width: 3; }
+.d-fur { fill: var(--dog-fur); stroke: var(--dog-ink); stroke-width: 3; }
+.d-patch { fill: var(--dog-fur); }
+.d-shade { fill: none; stroke: var(--dog-fur-shade); stroke-width: 3; }
+.d-shirt { fill: var(--dog-shirt); stroke: var(--dog-ink); stroke-width: 3; }
+.d-seam { fill: none; stroke: var(--dog-ink); stroke-width: 3; }
+.d-tube { fill: none; stroke: var(--dog-mint); stroke-width: 5; }
+.d-chest { fill: var(--dog-metal); stroke: var(--dog-mint); stroke-width: 4; }
+.d-bow { fill: var(--dog-mint); stroke: var(--dog-ink); stroke-width: 3; }
+.d-brow { fill: none; stroke: var(--dog-coat); stroke-width: 5.5; }
+.d-ink { fill: var(--dog-ink); }
+.d-glint { fill: #fff; }
+.d-water { fill: none; stroke: var(--dog-water); stroke-width: 3; }
+.d-spark { fill: var(--warn); }
+.d-mark { fill: var(--warn); font-family: var(--font-display); font-weight: 800; font-size: 46px; }
+.d-tongue { fill: var(--dog-tongue); stroke: var(--dog-ink); stroke-width: 3; }
+.d-glass { fill: none; stroke: var(--dog-mint); stroke-width: 4; }

@@ -1,0 +1,20 @@
+/* The mockup viewer around the app: page header, screen tabs, stage. Not part of MacStetho itself. */
+.ms-header { position: sticky; top: 0; z-index: 10; background: #171a20; border-bottom: 1px solid #333944; padding: var(--space-3) var(--space-5); display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; font-family: -apple-system, sans-serif; }
+.ms-brand { font-family: var(--font-display); font-weight: 800; font-size: 18px; color: var(--text-bright); }
+.ms-pages { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.ms-page { padding: 7px 14px; border-radius: var(--radius-pill); text-decoration: none; color: #c6ccd8; font-weight: 600; font-size: 13.5px; }
+.ms-page.is-on { background: #fff; color: #111620; }
+.ms-page.is-planned { color: #636b79; }
+
+.ms-screens { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-start; padding-top: var(--space-4); }
+.ms-screen-tab { background: #363b45; color: #e9ebf0; border: 0; border-radius: var(--radius-m); padding: 8px 14px; font-size: 13px; }
+.ms-screen-tab.is-on { background: var(--text); color: var(--text-on-light); font-weight: 600; }
+
+.ms-note { color: #aab1bf; padding: var(--space-3) 0 var(--space-4); min-height: 46px; }
+.ms-body { width: var(--window-w); margin: 0 auto var(--space-6); }
+.ms-stage-note { font-weight: 400; color: #aab1bf; margin-left: var(--space-3); }
+.ms-stage-label { color: #e9ebf0; font-weight: 600; margin: var(--space-5) 0 var(--space-2); }
+
+@media (max-width: 1210px) { .ms-body { zoom: 0.85; } }
+@media (max-width: 1040px) { .ms-body { zoom: 0.72; } }
+@media (max-width: 880px) { .ms-body { zoom: 0.5; } }

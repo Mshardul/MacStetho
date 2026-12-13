@@ -1,0 +1,80 @@
+/* Layout of each screen. Looks come from components.css. */
+.home-map { flex: 1; display: flex; justify-content: center; align-items: center; min-height: 0; }
+.home-foot { display: grid; grid-template-columns: 180px 1fr 340px; gap: var(--space-5); align-items: center; height: 184px; flex: none; }
+.map-action rect { fill: var(--warn); }
+.map-action text { fill: var(--text-on-light); font-size: 13px; font-weight: 600; }
+
+.split { flex: 1; display: grid; grid-template-columns: 1fr 360px; grid-template-rows: minmax(0, 1fr); gap: var(--space-5); min-height: 0; }
+.split-left { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; min-width: 0; }
+.split-left > .finding-list { min-height: 0; overflow-y: auto; }
+.split-bottom { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-4); }
+
+.gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.gallery-item { background: radial-gradient(360px 260px at 50% 20%, var(--bg-lit), var(--bg-deep)); border-radius: var(--radius-l); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.gallery-item.is-wide { grid-column: 1 / -1; align-items: stretch; }
+
+.start-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.start-card { display: block; text-decoration: none; background: radial-gradient(300px 200px at 50% 0, var(--bg-lit), var(--bg-deep)); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-5); min-height: 120px; }
+.start-card.is-planned { opacity: 0.45; }
+
+/* Body map */
+.map-shell { fill: none; stroke: var(--scan); stroke-width: 2; }
+.map-detail { fill: none; stroke: var(--scan); stroke-width: 1.4; stroke-opacity: 0.55; }
+.map-glow { filter: drop-shadow(0 0 8px rgba(130, 200, 255, 0.4)); }
+.map-chip { fill: rgba(191, 230, 255, 0.1); stroke: var(--scan); stroke-width: 1.4; }
+.map-lead { fill: none; stroke-width: 1.4; }
+.map-part { stroke-width: 1.4; }
+.map-ok .map-lead { stroke: var(--ok); }
+.map-ok .map-part { fill: rgba(125, 240, 196, 0.16); stroke: var(--ok); }
+.map-warn .map-lead { stroke: var(--warn); }
+.map-warn .map-part { fill: rgba(255, 200, 97, 0.85); stroke: var(--warn); }
+.map-bad .map-lead { stroke: var(--bad); }
+.map-bad .map-part { fill: rgba(255, 125, 110, 0.85); stroke: var(--bad); }
+.map-unknown .map-lead { stroke: var(--unknown); stroke-dasharray: 5 5; }
+.map-unknown .map-part { fill: none; stroke: var(--unknown); stroke-dasharray: 5 5; }
+.map-name { font-family: var(--font-display); font-weight: 700; font-size: 19px; fill: var(--text-bright); }
+.map-value { font-size: 13px; fill: var(--text-mute); }
+.map-state { font-size: 12.5px; font-weight: 600; }
+.map-ok .map-state { fill: var(--ok); }
+.map-warn .map-state { fill: var(--warn); }
+.map-bad .map-state { fill: var(--bad); }
+.map-unknown .map-state { fill: var(--unknown); }
+.map-cpu { font-family: var(--font-display); font-size: 22px; fill: var(--text); }
+
+/* The part of the disk that could not be read */
+.gap-cover { fill: var(--bg-deep); }
+.gap-icon { fill: none; stroke: var(--warn); stroke-width: 2.5; }
+.gap-title { font-family: var(--font-display); font-weight: 700; font-size: 20px; fill: var(--text-bright); }
+
+/* Settings, record and report */
+.split-left > .card.choices { flex: 0 1 auto; }
+.split-left > .history, .split-left > .btn-row, .split-left > .notice, .split-left > h3 { flex: none; }
+.choice-row .pick .segments { display: inline-flex; }
+.preview { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: var(--space-4) var(--space-5); font: 12.5px/1.6 ui-monospace, Menlo, monospace; white-space: pre; }
+.side { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; }
+.side-actions { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.field { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: var(--space-3); margin-top: var(--space-3); font-size: 13px; }
+.field-box { border: 1px solid var(--line-strong); border-radius: var(--radius-m); background: var(--bg-deep); padding: 8px 12px; letter-spacing: 2px; }
+
+/* Settings numbers */
+.number-box { display: inline-block; min-width: 72px; text-align: right; border: 1px solid var(--line-strong); border-radius: var(--radius-m); background: var(--bg-deep); padding: 7px 12px; }
+.number-unit { display: inline-block; min-width: 26px; margin-left: var(--space-2); color: var(--text-mute); }
+
+/* About */
+.dev { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 360px; grid-template-rows: minmax(0, 1fr); gap: var(--space-5); }
+.dev-main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.who { display: flex; align-items: center; gap: var(--space-5); }
+.who h2 { font-size: 30px; line-height: 1.15; }
+.who-line { margin-top: var(--space-2); font-size: 16px; line-height: 1.5; }
+.open-to { margin-top: var(--space-3); display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ok); }
+.open-to::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.ring { display: inline-flex; padding: 5px; border-radius: 50%; border: 2px solid var(--scan); box-shadow: 0 0 28px -4px var(--scan); flex: none; }
+.ring img { border-radius: 50%; object-fit: cover; display: block; }
+.placeholder { flex: 1; display: flex; align-items: center; justify-content: center; border-style: dashed; color: var(--text-mute); }
+.dev-cta { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.note { padding: var(--space-5); }
+.note h3 { font: italic 30px/1.2 'Snell Roundhand', 'Brush Script MT', cursive; }
+.note p { margin-top: var(--space-3); font-size: 14.5px; line-height: 1.7; }
+.signature { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
+.signature span { font: italic 32px/1.2 'Snell Roundhand', 'Brush Script MT', cursive; color: var(--text-bright); }
+.paw { fill: var(--ok); transform: rotate(-18deg); }

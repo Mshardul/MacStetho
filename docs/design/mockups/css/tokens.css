@@ -1,0 +1,53 @@
+/* The only place colours, fonts and sizes are defined. */
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --bg-deep: #06111b;
+  --bg-lit: #12344d;
+  --surface: rgba(160, 215, 255, 0.06);
+  --surface-solid: #0d2233;
+  --surface-raised: #12344d;
+  --line: #2b5878;
+  --line-soft: #1d4260;
+  --line-strong: #3d7299;
+  --text: #d8efff;
+  --text-bright: #eaf7ff;
+  --text-mute: #8fb6d2;
+  --text-on-light: #072033;
+  --ok: #7df0c4;
+  --warn: #ffc861;
+  --bad: #ff7d6e;
+  --unknown: #9aa9b8;
+  --scan: #9fd6ff;
+
+  --dog-ink: #0b1d2e;
+  --dog-coat: #fbfdff;
+  --dog-fur: #c98a4b;
+  --dog-fur-shade: #a96e36;
+  --dog-mint: #4fd9ab;
+  --dog-shirt: #bfe0f5;
+  --dog-metal: #dfe9f2;
+  --dog-tongue: #ff8fa3;
+  --dog-water: #8fd8ff;
+  --dog-grey-fur: #8b9097;
+  --dog-grey-mint: #c3c8cf;
+
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 99px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --window-w: 1180px;
+  --window-h: 740px;
+}

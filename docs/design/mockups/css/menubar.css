@@ -1,0 +1,71 @@
+/* The small menu bar dog, full colour */
+.menu-icon { overflow: visible; flex: none; }
+.menu-icon * { stroke-linejoin: round; stroke-linecap: round; }
+.mi-coat { fill: var(--dog-coat); stroke: var(--dog-ink); stroke-width: 1.7; }
+.mi-fur { fill: var(--dog-fur); stroke: var(--dog-ink); stroke-width: 1.7; }
+.mi-bow { fill: var(--dog-mint); stroke: var(--dog-ink); stroke-width: 1.6; }
+.mi-ink { fill: var(--dog-ink); }
+.mi-glint { fill: #fff; }
+.mi-line { fill: none; stroke: var(--dog-ink); stroke-width: 1.6; }
+.mi-tube-edge { fill: none; stroke: var(--dog-ink); stroke-width: 6; }
+.mi-tube { fill: none; stroke: var(--dog-mint); stroke-width: 3; }
+.mi-disc { fill: var(--dog-mint); stroke: var(--dog-ink); stroke-width: 1.8; }
+
+/* The grey version: the same drawing without colour. The mood dot keeps its colour. */
+.menu-icon.is-grey .mi-fur { fill: var(--dog-grey-fur); }
+.menu-icon.is-grey .mi-bow, .menu-icon.is-grey .mi-disc { fill: var(--dog-grey-mint); }
+.menu-icon.is-grey .mi-tube { stroke: var(--dog-grey-mint); }
+
+.mi-dot { stroke-width: 2.5; stroke: var(--dog-ink); }
+.mi-dot.is-warn { fill: var(--warn); }
+.mi-dot.is-bad { fill: var(--bad); }
+.mi-dot.is-unknown { fill: var(--unknown); }
+
+/* The bar and the screen under it */
+.desk { position: relative; width: var(--window-w); height: 620px; border-radius: var(--radius-l); overflow: hidden; background: linear-gradient(150deg, #3b4a66, #1c2233 70%); box-shadow: 0 34px 80px -24px #000; }
+.menubar { display: flex; align-items: center; gap: var(--space-4); height: 28px; padding: 0 var(--space-4); font: 500 13px -apple-system, var(--font-body); }
+.menubar.is-dark { background: rgba(20, 22, 28, 0.82); color: #fff; }
+.menubar.is-light { background: rgba(236, 239, 244, 0.92); color: #111; }
+.menubar-item { display: inline-flex; padding: 2px 6px; border-radius: 5px; }
+.menubar-item.is-open { background: rgba(128, 140, 160, 0.4); }
+.desk-drop { position: absolute; top: 34px; right: 60px; }
+.desk .scrim .dialog { width: 440px; }
+
+/* The panel */
+.menu-panel { width: 340px; padding: var(--space-4); border-radius: var(--radius-xl); border: 1px solid var(--line-strong); background: radial-gradient(420px 320px at 50% 0, var(--bg-lit), var(--bg-deep) 90%); box-shadow: 0 24px 50px -16px #000; }
+.menu-head { display: flex; gap: var(--space-3); align-items: center; }
+.menu-head h2 { font-size: 17px; line-height: 1.3; }
+.menu-head p { font-size: 12.5px; color: var(--text-mute); }
+.menu-rows { margin-top: var(--space-3); }
+.menu-row { display: flex; align-items: center; gap: var(--space-3); height: 36px; border-top: 1px solid var(--line-soft); font-size: 13px; }
+.menu-row b { font-weight: 600; }
+.state-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.state-dot.is-ok { background: var(--ok); }
+.state-dot.is-warn { background: var(--warn); }
+.state-dot.is-bad { background: var(--bad); }
+.state-dot.is-unknown { background: var(--unknown); }
+.state-dot.is-none { background: transparent; }
+.menu-problem { height: 56px; margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-m); font-size: 13px; }
+.menu-problem b { display: block; font-weight: 600; }
+.menu-problem small { display: block; color: var(--text-mute); font-size: 12px; }
+.menu-problem .bar { display: block; width: 100%; margin-top: var(--space-2); }
+.menu-actions { display: flex; gap: var(--space-3); margin-top: var(--space-4); }
+.menu-actions .btn { flex: 1; padding-left: var(--space-2); padding-right: var(--space-2); }
+.menu-links { display: flex; justify-content: space-between; margin-top: var(--space-2); }
+
+/* A macOS notification, drawn as the system would */
+.notif { display: flex; gap: var(--space-3); align-items: center; width: 356px; padding: var(--space-3); border-radius: var(--radius-xl); font: 13px/1.35 -apple-system, var(--font-body); box-shadow: 0 18px 40px -16px #000; }
+.notif.is-dark { background: rgba(44, 47, 56, 0.96); color: #fff; }
+.notif.is-light { background: rgba(242, 244, 248, 0.96); color: #111; }
+.notif-top { display: flex; justify-content: space-between; gap: var(--space-2); }
+.notif-top span { opacity: 0.6; font-size: 11px; flex: none; }
+.notif-icon { width: 38px; height: 38px; flex: none; border-radius: 9px; display: flex; align-items: flex-end; justify-content: center; background: var(--surface-raised); overflow: hidden; }
+.notif-thumb { flex: none; display: flex; }
+
+/* Sheet of every icon state */
+.icon-sheet { width: var(--window-w); padding: var(--space-4) var(--space-5); border-radius: var(--radius-l); background: var(--surface-solid); border: 1px solid var(--line); }
+.icon-row { display: grid; grid-template-columns: 200px repeat(4, 1fr); gap: var(--space-3); align-items: center; margin-top: var(--space-3); font-size: 13px; }
+.icon-heads { color: var(--text-mute); font-size: 12px; text-align: center; margin-top: 0; }
+.icon-cell { display: flex; align-items: center; justify-content: center; gap: var(--space-5); height: 88px; border-radius: var(--radius-m); }
+.icon-cell.is-dark { background: #1b1d22; color: #fff; }
+.icon-cell.is-light { background: #e9edf2; color: #111; }
