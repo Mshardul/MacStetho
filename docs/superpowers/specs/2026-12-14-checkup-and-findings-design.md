@@ -2,7 +2,7 @@
 role: spec
 created: 2026-12-14
 last_updated: 2026-12-14
-status: draft
+status: approved
 ---
 
 # Checkup and findings
@@ -89,6 +89,8 @@ An area with no check has no result. Home shows "not built yet", and it does not
 - Configurable: each check's limits, which checks run, and which folders they search.
 - User-written checks are left for later; the file format carries a version number so they can be added.
 - A file that cannot be read means defaults are used and the user is told. The file is not overwritten.
+- One value of the wrong kind affects only its own setting, and the user is told which. Disk limits keep the last working ones.
+- A settings file over 1 MB, or one that is not an ordinary file, counts as unreadable.
 - The format is JSON, kept in the app's Application Support folder.
 
 The ignore list is different: the parent design stops cleanup when it cannot be read.

@@ -7,5 +7,13 @@ let package = Package(
     targets: [
         .target(name: "MacStethoCore"),
         .testTarget(name: "MacStethoCoreTests", dependencies: ["MacStethoCore"]),
+        .target(name: "MacStethoSettings", dependencies: ["MacStethoCore"]),
+        .testTarget(name: "MacStethoSettingsTests", dependencies: ["MacStethoSettings"]),
+        .target(name: "DiskSpaceCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
+        .testTarget(
+            name: "DiskSpaceCheckTests", dependencies: ["DiskSpaceCheck", "MacStethoCore", "MacStethoSettings"]),
+        .target(name: "MacStethoEngine", dependencies: ["MacStethoCore"]),
+        .testTarget(name: "MacStethoEngineTests", dependencies: ["MacStethoEngine", "MacStethoCore"]),
+        .target(name: "MacStethoSystem", dependencies: ["MacStethoCore"]),
     ]
 )
