@@ -1,0 +1,86 @@
+import MacStethoScreens
+import SwiftUI
+
+/// The app's window: side rail, title, the page and any dialog on top.
+public struct WindowView: View {
+    private let content: ScreenContent
+    private let send: (Command) -> Void
+
+    /// The window showing `content`, telling `send` what the user asks for.
+    public init(content: ScreenContent, send: @escaping (Command) -> Void) {
+        self.content = content
+        self.send = send
+    }
+
+    /// The window.
+    public var body: some View {
+        ZStack {
+            HStack(spacing: 0) {
+                SideRail(selected: content.page) { send(.select($0)) }
+                main
+            }
+            .accessibilityHidden(content.showsCheckList)
+            if content.showsCheckList {
+                CheckListDialog { send(.hideCheckList) }
+            }
+        }
+        .frame(width: Theme.windowSize.width, height: Theme.windowSize.height)
+        .background { background }
+        .ignoresSafeArea()
+    }
+
+    private var background: some View {
+        EllipticalGradient(
+            colors: [Theme.Palette.bgLit, Theme.Palette.bgDeep], center: UnitPoint(x: 0.5, y: 0.4),
+            startRadiusFraction: 0, endRadiusFraction: 0.62)
+    }
+
+    private var main: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.large) {
+            header
+            page.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(.horizontal, Theme.Space.xxlarge)
+        .padding(.vertical, Theme.Space.xlarge)
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: Theme.Space.large) {
+            VStack(alignment: .leading, spacing: Theme.Space.xsmall) {
+                Text("MacStetho").type(.display, 26, 800)
+                Text(content.title).type(.display, 17, 700)
+                Text(content.subtitle).type(.body, 14).foregroundStyle(Theme.Palette.textMute)
+            }
+            .foregroundStyle(Theme.Palette.textBright)
+            Spacer()
+            headerButton
+        }
+        .frame(height: 92, alignment: .top)
+    }
+
+    @ViewBuilder private var headerButton: some View {
+        if content.page == .scan {
+            switch content.phase {
+            case .welcome:
+                EmptyView()
+            case .checking:
+                Button("Stop") { send(.stop) }.buttonStyle(StethoButtonStyle(isFilled: false))
+            case .home:
+                Button("Check again") { send(.start) }.buttonStyle(StethoButtonStyle(isFilled: false))
+            }
+        }
+    }
+
+    @ViewBuilder private var page: some View {
+        if content.page != .scan {
+            NotBuiltView()
+        } else {
+            switch content.phase {
+            case .welcome: WelcomeView(send: send)
+            case .checking(let progress): CheckingView(progress: progress)
+            case .home(let home):
+                HomeView(home: home, chip: content.chip, notices: content.notices) { send(.allowAccess) }
+            }
+        }
+    }
+}

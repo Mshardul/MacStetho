@@ -30,10 +30,10 @@ custom_rules:
     excluded_match_kinds: [comment, doccomment, string]
     severity: error
   no_interface_outside_app:
-    message: "Only the app module uses the interface frameworks."
+    message: "Only the interface and app modules use the interface frameworks."
     regex: 'import\s+(SwiftUI|AppKit)\b'
     included: 'Sources/.*\.swift'
-    excluded: 'Sources/MacStethoApp/.*'
+    excluded: 'Sources/MacStetho(App|UI)/.*'
     excluded_match_kinds: [comment, doccomment, string]
     severity: error
   no_deletion_outside_actions:

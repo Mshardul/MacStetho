@@ -105,12 +105,15 @@ public struct CheckResult: Codable, Equatable, Sendable {
     public let area: Area
     /// How it ended.
     public let outcome: CheckOutcome
+    /// The numbers it read, whether or not anything is wrong.
+    public let readings: [Metric]
 
     /// The result of one check.
-    public init(checkID: String, area: Area, outcome: CheckOutcome) {
+    public init(checkID: String, area: Area, outcome: CheckOutcome, readings: [Metric] = []) {
         self.checkID = checkID
         self.area = area
         self.outcome = outcome
+        self.readings = readings
     }
 }
 

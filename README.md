@@ -23,6 +23,13 @@ swift build
 swift test
 ```
 
+To build the app and open it:
+
+```sh
+sh scripts/bundle.sh
+open .build/app/MacStetho.app
+```
+
 The commit check looks for secrets and personal data, then checks format and lint. Before a push, the build and tests run.
 
 ## Licence

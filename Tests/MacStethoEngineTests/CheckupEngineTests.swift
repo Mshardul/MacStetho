@@ -10,12 +10,14 @@ private actor Gate {
     private var waiting: [CheckedContinuation<Void, Never>] = []
     private var watching: [CheckedContinuation<Void, Never>] = []
     private let holdsOnlyFirst: Bool
+    private(set) var passes = 0
 
     init(holdsOnlyFirst: Bool = false) {
         self.holdsOnlyFirst = holdsOnlyFirst
     }
 
     func pass() async {
+        passes += 1
         let isHeld = !isOpen && !(holdsOnlyFirst && isEntered)
         isEntered = true
         for continuation in watching { continuation.resume() }
@@ -168,6 +170,47 @@ func aCheckThatHoldsItsThreadDoesNotDelayStop() async {
     #expect(await running.value == nil)
     #expect(await engine.latest == nil)
     await gate.open()
+}
+
+@Test func aCancelledRunStartsNoChecks() async {
+    let gate = Gate()
+    let engine = CheckupEngine(checks: [FakeCheck(id: "a", gate: gate)])
+    let task = Task { () -> CheckupResults? in
+        withUnsafeCurrentTask { $0?.cancel() }
+        return await engine.run()
+    }
+    #expect(await task.value == nil)
+    #expect(await engine.stillRunning.isEmpty)
+    await gate.open()
+}
+
+@Test(.timeLimit(.minutes(1))) func aStuckCheckIsNotStartedAgainUntilItEnds() async throws {
+    let gate = Gate()
+    let engine = CheckupEngine(checks: [FakeCheck(id: "a", gate: gate), FakeCheck(id: "b")])
+    let (ends, ended) = AsyncStream<String>.makeStream()
+    let first = Task { await engine.run { ended.yield($0.checkID) } }
+    await gate.entered()
+    for await id in ends where id == "b" { break }
+    await engine.stop()
+    _ = await first.value
+
+    let second = try #require(await engine.run())
+    #expect(second.results.map(\.outcome) == [.couldNotCheck(.unavailable), .checked([])])
+    #expect(await gate.passes == 1)
+
+    await gate.open()
+    var outcome = second.results[0].outcome
+    for _ in 0..<1000 where outcome != .checked([]) {
+        await Task.yield()
+        outcome = try #require(await engine.run()).results[0].outcome
+    }
+    #expect(outcome == .checked([]))
+}
+
+@Test func replacedChecksRunNextTime() async throws {
+    let engine = CheckupEngine(checks: [FakeCheck(id: "a")])
+    await engine.replace(checks: [FakeCheck(id: "b"), FakeCheck(id: "c")], disabled: ["c"])
+    #expect(try #require(await engine.run()).results.map(\.checkID) == ["b"])
 }
 
 @Test func aSecondRunWhileRunningReturnsNothing() async {

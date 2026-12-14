@@ -1,0 +1,93 @@
+import MacStethoCore
+
+/// The doctor's face.
+public enum Mood: String, CaseIterable, Sendable {
+    case content, worried, pleading, puzzled, overjoyed, attentive
+
+    /// The face that fits the health of the areas.
+    public static func following(_ states: [PartState]) -> Mood {
+        let troubled = states.count { $0 == .strained || $0 == .critical }
+        if troubled == 0 { return states.contains(.couldNotCheck) ? .puzzled : .content }
+        return troubled <= 2 ? .worried : .pleading
+    }
+}
+
+/// How one area of the Mac is drawn.
+public enum PartState: CaseIterable, Equatable, Sendable {
+    case healthy, strained, critical, couldNotCheck, notBuilt, switchedOff
+
+    /// The words under the area's name.
+    public var label: String {
+        switch self {
+        case .healthy: "Healthy"
+        case .strained: "Strained"
+        case .critical: "Critical"
+        case .couldNotCheck: "Could not check"
+        case .notBuilt: "Not built yet"
+        case .switchedOff: "Switched off"
+        }
+    }
+}
+
+/// One area on the picture of the Mac.
+public struct MapPart: Equatable, Sendable {
+    /// Which area.
+    public let area: Area
+    /// How it is drawn.
+    public let state: PartState
+    /// Its number, or why there is none. Empty when there is nothing to say.
+    public let value: String
+    /// Whether to offer the button that opens the permission settings.
+    public let offersAccess: Bool
+
+    /// One area of the picture.
+    public init(area: Area, state: PartState, value: String, offersAccess: Bool) {
+        self.area = area
+        self.state = state
+        self.value = value
+        self.offersAccess = offersAccess
+    }
+}
+
+/// What the doctor says.
+public struct Speech: Equatable, Sendable {
+    /// The short line.
+    public let headline: String
+    /// The rest.
+    public let body: String
+
+    /// What the doctor says.
+    public init(headline: String, body: String) {
+        self.headline = headline
+        self.body = body
+    }
+}
+
+/// What the home screen shows after a checkup.
+public struct HomeContent: Equatable, Sendable {
+    /// The window's title.
+    public let title: String
+    /// What the doctor says.
+    public let speech: Speech
+    /// Processor, memory, disk and battery, in that order.
+    public let parts: [MapPart]
+    /// The doctor's face.
+    public let mood: Mood
+
+    /// Home from its parts.
+    public init(title: String, speech: Speech, parts: [MapPart], mood: Mood) {
+        self.title = title
+        self.speech = speech
+        self.parts = parts
+        self.mood = mood
+    }
+
+    /// Home for the results of a checkup. `diskDisabled` tells a switched-off check from a missing one.
+    public init(results: CheckupResults, diskDisabled: Bool) {
+        let disk = DiskReport(results: results, disabled: diskDisabled)
+        let parts = [Area.processor, .memory, .disk, .battery].map { area in
+            area == .disk ? disk.part : MapPart(area: area, state: .notBuilt, value: "", offersAccess: false)
+        }
+        self.init(title: disk.title, speech: disk.speech, parts: parts, mood: .following(parts.map(\.state)))
+    }
+}

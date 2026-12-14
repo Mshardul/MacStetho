@@ -34,11 +34,16 @@ public struct DiskSpaceCheck: Check {
         guard let level = level(of: space) else { return [] }
         let finding = Finding(
             id: "diskSpace.startupDisk", area: area, level: level, explanation: explanation(for: level),
-            metrics: [
-                Metric(name: "freeBytes", value: Double(space.freeBytes), unit: .bytes, isShareable: true),
-                Metric(name: "totalBytes", value: Double(space.totalBytes), unit: .bytes, isShareable: true),
-            ])
+            metrics: readings(space))
         return [finding]
+    }
+
+    /// The free and total space.
+    public func readings(_ space: DiskSpace) -> [Metric] {
+        [
+            Metric(name: "freeBytes", value: Double(space.freeBytes), unit: .bytes, isShareable: true),
+            Metric(name: "totalBytes", value: Double(space.totalBytes), unit: .bytes, isShareable: true),
+        ]
     }
 
     private func level(of space: DiskSpace) -> Level? {

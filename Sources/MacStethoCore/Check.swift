@@ -17,27 +17,33 @@ public protocol Check: Sendable {
     func collect() async throws -> Facts
     /// Turns facts into findings. Reads nothing.
     func judge(_ facts: Facts) -> [Finding]
+    /// The numbers behind the facts, reported even when nothing is wrong. Reads nothing.
+    func readings(_ facts: Facts) -> [Metric]
 }
 
 extension Check {
+    /// No numbers, unless a check has some to show.
+    public func readings(_ facts: Facts) -> [Metric] { [] }
+
     /// Runs the check. A failure becomes "could not check".
     ///
     /// Always off the caller's actor: a slow check must never keep the engine from hearing Stop.
     @concurrent
     public func run() async -> CheckResult {
-        CheckResult(checkID: id, area: area, outcome: await outcome())
+        do {
+            let facts = try await collect()
+            return result(.checked(judge(facts)), readings: readings(facts))
+        } catch ReadError.permissionDenied {
+            return result(.couldNotCheck(.permissionDenied))
+        } catch ReadError.unavailable {
+            return result(.couldNotCheck(.unavailable))
+        } catch {
+            return result(.couldNotCheck(.failed))
+        }
     }
 
-    private func outcome() async -> CheckOutcome {
-        do {
-            return .checked(judge(try await collect()))
-        } catch ReadError.permissionDenied {
-            return .couldNotCheck(.permissionDenied)
-        } catch ReadError.unavailable {
-            return .couldNotCheck(.unavailable)
-        } catch {
-            return .couldNotCheck(.failed)
-        }
+    private func result(_ outcome: CheckOutcome, readings: [Metric] = []) -> CheckResult {
+        CheckResult(checkID: id, area: area, outcome: outcome, readings: readings)
     }
 }
 

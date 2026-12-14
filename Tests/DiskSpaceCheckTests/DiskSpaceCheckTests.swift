@@ -67,6 +67,20 @@ func impossibleFiguresCannotBeChecked(free: Int64, total: Int64) async {
     #expect(await outcome(free: free, total: total) == .couldNotCheck(.unavailable))
 }
 
+@Test func aHealthyDiskStillReportsItsNumbers() async {
+    let reader = FakeReader(space: DiskSpace(freeBytes: 98 * gigabyte, totalBytes: 256 * gigabyte))
+    let result = await DiskSpaceCheck(reader: reader, limits: .default).run()
+    #expect(result.outcome == .checked([]))
+    #expect(result.readings.map(\.name) == ["freeBytes", "totalBytes"])
+    #expect(result.readings.map(\.value) == [98e9, 256e9])
+    #expect(result.readings.map(\.isShareable) == [true, true])
+}
+
+@Test func impossibleFiguresGiveNoReadings() async {
+    let reader = FakeReader(space: DiskSpace(freeBytes: -1, totalBytes: 100))
+    #expect(await DiskSpaceCheck(reader: reader, limits: .default).run().readings.isEmpty)
+}
+
 @Test func senselessLimitsCannotBeCheckedAgainst() async {
     let result = await outcome(free: gigabyte, total: 500 * gigabyte, limits: DiskSpaceLimits())
     #expect(result == .couldNotCheck(.unavailable))
