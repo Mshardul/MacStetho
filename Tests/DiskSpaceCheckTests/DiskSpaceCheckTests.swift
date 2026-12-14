@@ -51,7 +51,17 @@ func percentLimits(freeOfThousand: Int64, expected: Level?) async {
     #expect(level(await outcome(free: 8 * gigabyte, total: 100 * gigabyte, limits: limits)) == .serious)
 }
 
-@Test func findingHasAStableIdentityAndShareableNumbers() async throws {
+@Test func theDiskCheckReportsFreeAndTotalSpace() async {
+    let reader = FakeReader(space: DiskSpace(freeBytes: 15 * gigabyte, totalBytes: 256 * gigabyte))
+    let check = DiskSpaceCheck(reader: reader, limits: .default)
+    #expect("\(check.name)" == "disk space")
+    let expected = ReportLine(
+        label: "Disk",
+        parts: [.gigabytes(15e9, .down), .words("GB free of"), .gigabytes(256e9, .toNearestOrAwayFromZero)])
+    #expect(await check.run().report == [expected])
+}
+
+@Test func findingHasAStableIdentityAndNumbers() async throws {
     guard case .checked(let findings) = await outcome(free: gigabyte, total: 500 * gigabyte) else {
         Issue.record("not checked")
         return
@@ -59,7 +69,6 @@ func percentLimits(freeOfThousand: Int64, expected: Level?) async {
     let finding = try #require(findings.first)
     #expect(findings.count == 1 && finding.id == "diskSpace.startupDisk" && finding.actions.isEmpty)
     #expect(finding.metrics.map(\.name) == ["freeBytes", "totalBytes"])
-    #expect(finding.metrics.map(\.isShareable) == [true, true])
 }
 
 @Test(arguments: [(0, 0), (-1, 100), (5, -100), (600, 500)] as [(Int64, Int64)])
@@ -73,7 +82,6 @@ func impossibleFiguresCannotBeChecked(free: Int64, total: Int64) async {
     #expect(result.outcome == .checked([]))
     #expect(result.readings.map(\.name) == ["freeBytes", "totalBytes"])
     #expect(result.readings.map(\.value) == [98e9, 256e9])
-    #expect(result.readings.map(\.isShareable) == [true, true])
 }
 
 @Test func impossibleFiguresGiveNoReadings() async {

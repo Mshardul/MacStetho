@@ -72,15 +72,21 @@ public struct WindowView: View {
     }
 
     @ViewBuilder private var page: some View {
-        if content.page != .scan {
-            NotBuiltView()
-        } else {
-            switch content.phase {
-            case .welcome: WelcomeView(send: send)
-            case .checking(let progress): CheckingView(progress: progress)
-            case .home(let home):
-                HomeView(home: home, chip: content.chip, notices: content.notices) { send(.allowAccess) }
-            }
+        switch content.page {
+        case .scan: scanPage
+        case .treat: TreatView(treat: content.treat, send: send)
+        case .record: RecordView(tab: content.recordTab, report: content.report, send: send)
+        case .settings: SettingsView(tab: content.settingsTab, ignored: content.ignored, send: send)
+        default: NotBuiltView()
+        }
+    }
+
+    @ViewBuilder private var scanPage: some View {
+        switch content.phase {
+        case .welcome: WelcomeView(send: send)
+        case .checking(let progress): CheckingView(progress: progress)
+        case .home(let home):
+            HomeView(home: home, chip: content.chip, notices: content.notices) { send(.allowAccess) }
         }
     }
 }

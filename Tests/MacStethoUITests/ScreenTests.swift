@@ -22,7 +22,9 @@ private func home(_ outcome: CheckOutcome, free: Double, disabled: Bool = false)
 }
 
 private func found(_ level: Level) -> CheckOutcome {
-    .checked([Finding(id: "diskSpace.startupDisk", area: .disk, level: level, explanation: "Made up.")])
+    let finding = Finding(
+        id: "diskSpace.startupDisk", area: .disk, level: level, title: "Made up", explanation: "Made up.")
+    return .checked([finding])
 }
 
 private func screens() -> [(String, ScreenContent)] {
@@ -41,8 +43,49 @@ private func screens() -> [(String, ScreenContent)] {
     ]
 }
 
+private let item = TreatItem(
+    id: "diskSpace.startupDisk", title: "Startup disk running low", summary: "15 GB free of 256",
+    explanation: "Made up.", level: .needsAttention)
+
+private func page(
+    _ page: Page, treat: TreatContent = TreatContent(empty: .notChecked), ignored: IgnoredContent = IgnoredContent(),
+    record: RecordTab = .report, report: String? = nil
+) -> ScreenContent {
+    ScreenContent(
+        page: page, phase: .welcome, subtitle: "Made up.", chip: "Apple M1", notices: [], showsCheckList: false,
+        treat: treat, ignored: ignored, recordTab: record, report: report)
+}
+
+private func treatScreens() -> [(String, ScreenContent)] {
+    let empties = TreatContent.Empty.allCases.map { empty in
+        ("treat-\(empty)", page(.treat, treat: TreatContent(empty: empty)))
+    }
+    return empties + [
+        ("treat-list", page(.treat, treat: TreatContent(items: [item], mood: .worried))),
+        ("treat-chosen", page(.treat, treat: TreatContent(items: [item], selected: item.id, mood: .worried))),
+        (
+            "treat-cannot-ignore",
+            page(.treat, treat: TreatContent(items: [item], selected: item.id, canIgnore: false))
+        ),
+        ("treat-message", page(.treat, treat: TreatContent(items: [item], message: "Made up message."))),
+    ]
+}
+
+private func pageScreens() -> [(String, ScreenContent)] {
+    let row = IgnoredContent.Row(id: item.id, title: item.title, note: "ignored on 2026-12-14")
+    return [
+        ("record-report", page(.record, report: "MacStetho health report\n\nDisk         15 GB free of 256")),
+        ("record-none", page(.record)),
+        ("record-history", page(.record, record: .history)),
+        ("settings-ignored", page(.settings, ignored: IgnoredContent(rows: [row]))),
+        ("settings-none", page(.settings)),
+        ("settings-loading", page(.settings, ignored: IgnoredContent(state: .loading))),
+        ("settings-unreadable", page(.settings, ignored: IgnoredContent(state: .unreadable))),
+    ]
+}
+
 @MainActor @Test func everyScreenDraws() throws {
-    let all = screens()
+    let all = screens() + treatScreens() + pageScreens()
     let images = try all.map { try render(WindowView(content: $0.1) { _ in }, name: $0.0) }
     #expect(Set(images).count == all.count)
 }

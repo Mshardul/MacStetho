@@ -35,17 +35,64 @@ actor Gate {
     }
 }
 
+struct StoreError: Error {}
+
+actor FakeStore: IgnoreStoring {
+    private(set) var entries: [IgnoredFinding]
+    private(set) var saves = 0
+    var failsLoad = false
+    var failsSave = false
+    private let gate: Gate?
+
+    init(_ entries: [IgnoredFinding] = [], gate: Gate? = nil) {
+        self.entries = entries
+        self.gate = gate
+    }
+
+    func fail(load: Bool = false, save: Bool = false) {
+        failsLoad = load
+        failsSave = save
+    }
+
+    func load() async throws -> [IgnoredFinding] {
+        await gate?.pass()
+        if failsLoad { throw StoreError() }
+        return entries
+    }
+
+    func save(_ entries: [IgnoredFinding]) async throws {
+        if failsSave { throw StoreError() }
+        saves += 1
+        self.entries = entries
+    }
+
+    func startNew() async throws {
+        failsLoad = false
+        entries = []
+    }
+}
+
 struct FakeDisk: Check {
     var gate: Gate?
+    var level: Level?
+    var fails = false
     let id = "diskSpace"
     let area = Area.disk
+    let name: StaticString = "disk space"
 
     func collect() async throws -> Int {
         await gate?.pass()
+        if fails { throw ReadError.unavailable }
         return 0
     }
 
-    func judge(_ facts: Int) -> [Finding] { [] }
+    func judge(_ facts: Int) -> [Finding] {
+        guard let level else { return [] }
+        let finding = Finding(
+            id: "diskSpace.startupDisk", area: area, level: level, title: "Startup disk running low",
+            explanation: "Made up.", metrics: readings(facts))
+        return [finding]
+    }
 
     func readings(_ facts: Int) -> [Metric] {
         [Metric(name: "freeBytes", value: 98e9, unit: .bytes), Metric(name: "totalBytes", value: 256e9, unit: .bytes)]
@@ -64,10 +111,11 @@ struct FakeMachine: MachineReading {
 @MainActor
 func makeModel(
     gate: Gate? = nil, loaded: LoadedSettings = LoadedSettings(settings: .default, problems: []),
-    machine: FakeMachine = FakeMachine(), hold: Duration = .zero
+    machine: FakeMachine = FakeMachine(), hold: Duration = .zero,
+    disk: FakeDisk? = nil, store: FakeStore = FakeStore()
 ) -> ScanModel {
     ScanModel(
         settings: { _ in loaded },
-        checks: { _ in [FakeDisk(gate: gate)] },
-        machine: machine, minimumCheckingTime: hold, now: { Date(timeIntervalSince1970: 0) })
+        checks: { _ in [disk ?? FakeDisk(gate: gate)] },
+        machine: machine, ignored: store, minimumCheckingTime: hold, now: { Date(timeIntervalSince1970: 0) })
 }

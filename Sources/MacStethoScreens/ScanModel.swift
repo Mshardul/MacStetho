@@ -7,21 +7,27 @@ import Observation
 /// The state behind the window: what is on screen and the checkup that is running.
 @MainActor @Observable
 public final class ScanModel {
-    private var page = Page.scan
-    private var phase = Phase.welcome
-    private var showsCheckList = false
+    /// Where the Scan page is. Home is worked out from the last run each time it is shown.
+    private enum Stage {
+        case welcome
+        case checking(progress: Double)
+        case home
+    }
+
+    private var navigation = Navigation()
+    private var stage = Stage.welcome
     private var notices: [String] = []
     private var machine: Machine?
-    private var home: HomeContent?
-    /// When the checks on the home screen ran, or nil if none did.
-    private var checkedAt: Date?
+    private var lastRun: CheckupRun?
 
     @ObservationIgnored private var settings = AppSettings.default
     @ObservationIgnored private var run: Task<Void, Never>?
     /// Goes up on each start and stop, so late news from an older run is dropped.
     @ObservationIgnored private var runNumber = 0
     @ObservationIgnored private var ended = 0
+    @ObservationIgnored private var askedForList = false
 
+    private let ignored: IgnoreList
     private let engine = CheckupEngine(checks: [])
     private let loadSettings: @Sendable (DiskSpaceLimits) -> LoadedSettings
     private let makeChecks: @Sendable (AppSettings) -> [any Check]
@@ -29,44 +35,53 @@ public final class ScanModel {
     private let hold: Duration
     private let now: @Sendable () -> Date
 
-    /// A model that reads settings, builds checks and reads the machine through what it is given.
+    /// A model that reads settings, builds checks, reads the machine and keeps the ignore list
+    /// through what it is given.
     public init(
         settings: @escaping @Sendable (DiskSpaceLimits) -> LoadedSettings,
         checks: @escaping @Sendable (AppSettings) -> [any Check],
         machine: any MachineReading,
+        ignored: any IgnoreStoring,
         minimumCheckingTime: Duration = .seconds(1),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         loadSettings = settings
         makeChecks = checks
         reader = machine
+        self.ignored = IgnoreList(store: ignored)
         hold = minimumCheckingTime
         self.now = now
     }
 
-    /// Reads the settings and the machine, at launch.
+    /// Reads the settings, the ignore list and the machine, at launch.
     public func open() async {
         reloadSettings()
+        loadListOnce()
         machine = try? await reader.machine()
     }
 
-    /// Does what the user asked. Opening the permission settings is left to the app.
+    /// Does what the user asked. What needs the Mac itself is left to the app.
     public func send(_ command: Command) {
         switch command {
-        case .select(let chosen): page = chosen
         case .start: start()
         case .stop: stop()
-        case .showCheckList: showsCheckList = true
-        case .hideCheckList: showsCheckList = false
-        case .allowAccess: break
+        case .ignore(let id): ignore(id)
+        case .stopIgnoring(let id): ignored.stopIgnoring(id: id)
+        case .retryList: ignored.load()
+        case .startNewList: ignored.startNew()
+        default: move(command)
         }
     }
 
     /// What the window shows now.
     public func content() -> ScreenContent {
         ScreenContent(
-            page: page, phase: phase, subtitle: subtitle, chip: machine?.chip,
-            notices: notices, showsCheckList: showsCheckList)
+            page: navigation.page, phase: phase, subtitle: subtitle, chip: machine?.chip,
+            notices: notices, showsCheckList: navigation.showsCheckList,
+            treat: TreatContent(run: lastRun, list: ignored, chosen: navigation.chosen),
+            ignored: IgnoredContent(list: ignored), recordTab: navigation.recordTab,
+            settingsTab: navigation.settingsTab,
+            report: lastRun?.report(machine: machine, list: ignored))
     }
 
     /// Returns when no checkup is running.
@@ -74,13 +89,35 @@ public final class ScanModel {
         await run?.value
     }
 
+    /// Returns when the ignore list has no work left.
+    public func waitForList() async {
+        await ignored.wait()
+    }
+
+    private var phase: Phase {
+        switch stage {
+        case .welcome: .welcome
+        case .checking(let progress): .checking(progress: progress)
+        case .home: lastRun.map { .home($0.home(ignored)) } ?? .welcome
+        }
+    }
+
     private var subtitle: String {
-        guard page == .scan else { return "" }
-        switch phase {
+        switch navigation.page {
+        case .scan: scanSubtitle
+        case .treat: "What the last checkup found."
+        case .record where navigation.recordTab == .report:
+            "This is the exact text. File, folder, project, tab and site names are never in it."
+        default: ""
+        }
+    }
+
+    private var scanSubtitle: String {
+        switch stage {
         case .welcome: return "Nothing has been checked yet."
         case .checking: return "You can keep working."
         case .home:
-            let age = checkedAt.map { Format.checkedAgo(seconds: now().timeIntervalSince($0)) }
+            let age = lastRun?.checkedAt.map { Format.checkedAgo(seconds: now().timeIntervalSince($0)) }
             return [machine.map(Format.machine), age].compactMap { $0 }.joined(separator: " ")
         }
     }
@@ -91,21 +128,33 @@ public final class ScanModel {
         notices = loaded.problems.map(\.notice)
     }
 
+    private func loadListOnce() {
+        guard !askedForList else { return }
+        askedForList = true
+        ignored.load()
+    }
+
+    private func ignore(_ id: String) {
+        guard let found = lastRun?.find(id) else { return }
+        ignored.ignore(found.finding, checkID: found.checkID, date: now())
+    }
+
     private func start() {
-        if case .checking = phase { return }
+        if case .checking = stage { return }
         reloadSettings()
-        showsCheckList = false
+        loadListOnce()
+        navigation.showsCheckList = false
         let checks = makeChecks(settings)
         let disabled = settings.disabledChecks
-        let total = checks.count { !disabled.contains($0.id) }
         // With nothing to check, the checking screen would claim a check that never happens.
-        guard total > 0 else {
-            showHome(CheckupResults(results: []), disabled: disabled, checkedAt: nil)
+        guard checks.contains(where: { !disabled.contains($0.id) }) else {
+            let results = CheckupResults(results: [])
+            show(CheckupRun(results: results, checks: checks, disabled: disabled, checkedAt: nil))
             return
         }
         runNumber += 1
         ended = 0
-        phase = .checking(progress: 0)
+        stage = .checking(progress: 0)
         let number = runNumber
         let previous = run
         run = Task {
@@ -116,10 +165,10 @@ public final class ScanModel {
     }
 
     private func stop() {
-        guard case .checking = phase else { return }
+        guard case .checking = stage else { return }
         runNumber += 1
         run?.cancel()
-        phase = home.map(Phase.home) ?? .welcome
+        stage = lastRun == nil ? .welcome : .home
     }
 
     private func checkUp(_ checks: [any Check], disabled: Set<String>, number: Int) async {
@@ -131,24 +180,33 @@ public final class ScanModel {
             Task { @MainActor in self.advance(run: number, of: total) }
         }
         try? await Task.sleep(until: began + hold, clock: clock)
+        // No result is shown before the ignore list is read, so nothing ignored flashes up.
+        await ignored.wait()
         guard !Task.isCancelled, number == runNumber else { return }
         guard let results else {
-            phase = home.map(Phase.home) ?? .welcome
+            stage = lastRun == nil ? .welcome : .home
             return
         }
-        showHome(results, disabled: disabled, checkedAt: now())
+        show(CheckupRun(results: results, checks: checks, disabled: disabled, checkedAt: now()))
+        // After showing, so a Stop can no longer discard a run the list was already changed for.
+        ignored.reconcile(results)
     }
 
-    private func showHome(_ results: CheckupResults, disabled: Set<String>, checkedAt date: Date?) {
-        let content = HomeContent(results: results, diskDisabled: disabled.contains("diskSpace"))
-        home = content
-        checkedAt = date
-        phase = .home(content)
+    private func show(_ finished: CheckupRun) {
+        lastRun = finished
+        stage = .home
+        ignored.dismissMessage()
+    }
+
+    private func move(_ command: Command) {
+        // A message about one page's action would be out of place on the next.
+        if case .select = command { ignored.dismissMessage() }
+        navigation.apply(command)
     }
 
     private func advance(run number: Int, of total: Int) {
-        guard number == runNumber, case .checking = phase else { return }
+        guard number == runNumber, case .checking = stage else { return }
         ended += 1
-        phase = .checking(progress: Double(ended) / Double(total))
+        stage = .checking(progress: Double(ended) / Double(total))
     }
 }

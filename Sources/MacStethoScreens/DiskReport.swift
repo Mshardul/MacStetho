@@ -9,7 +9,7 @@ struct DiskReport {
     let title: String
     let speech: Speech
 
-    init(results: CheckupResults, disabled: Bool) {
+    init(results: CheckupResults, disabled: Bool, hidden: Set<String>) {
         if disabled {
             self = .switchedOff
             return
@@ -17,7 +17,13 @@ struct DiskReport {
         let result = results.results.first { $0.checkID == "diskSpace" }
         switch result?.outcome {
         case .checked(let findings):
-            self = .checked(level: findings.first?.level, readings: result?.readings ?? [])
+            let readings = result?.readings ?? []
+            let shown = findings.first { !hidden.contains($0.id) }
+            if shown == nil, let level = findings.first?.level {
+                self = .ignored(level: level, readings: readings)
+            } else {
+                self = .checked(level: shown?.level, readings: readings)
+            }
         case .couldNotCheck(let reason):
             self = .couldNotCheck(reason)
         case nil:
@@ -37,6 +43,13 @@ struct DiskReport {
             speech: Speech(
                 headline: "There is nothing to look at.",
                 body: "The disk check is switched off in your settings file."))
+    }
+
+    private static func ignored(level: Level, readings: [Metric]) -> DiskReport {
+        let headline = level == .serious ? "Your disk is almost full." : "Your disk is running low."
+        return DiskReport(
+            state: .ignored, value: space(from: readings), title: "Disk warning ignored",
+            speech: Speech(headline: headline, body: "You asked me to leave it alone."))
     }
 
     private static func checked(level: Level?, readings: [Metric]) -> DiskReport {
@@ -68,7 +81,7 @@ struct DiskReport {
             speech: Speech(headline: "\(unchecked).", body: body), offersAccess: refused)
     }
 
-    private static func space(from readings: [Metric]) -> String {
+    static func space(from readings: [Metric]) -> String {
         guard let free = readings.first(where: { $0.name == "freeBytes" }),
             let total = readings.first(where: { $0.name == "totalBytes" })
         else { return "" }

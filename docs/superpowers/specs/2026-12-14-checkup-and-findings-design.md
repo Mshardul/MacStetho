@@ -64,7 +64,7 @@ Results are plain data that can be written out and read back.
 
 - A check ends as **checked** (with zero or more findings) or **could not check** (with a reason). One failing check never stops the others.
 - A finding has a stable identity (so it can be ignored later), an area, a level (**needs attention** or **serious**), its numbers, its explanation and its actions.
-- Each number says whether it may appear in the shareable report. The default is no.
+- Each number says whether it may appear in the shareable report. The default is no. *Replaced by report lines: see [Shareable report and ignore list](2026-12-14-report-and-ignore-design.md).*
 - Risk levels (Safe, Careful, Risky) belong to actions, not findings.
 
 An area with no check has no result. Home shows "not built yet", and it does not affect the doctor's mood.

@@ -46,7 +46,7 @@ extension PartState {
         case .healthy: Theme.Palette.healthy
         case .strained: Theme.Palette.warn
         case .critical: Theme.Palette.bad
-        case .couldNotCheck, .notBuilt, .switchedOff: Theme.Palette.unknown
+        case .couldNotCheck, .notBuilt, .switchedOff, .ignored: Theme.Palette.unknown
         }
     }
 
@@ -56,7 +56,7 @@ extension PartState {
 
     private var fill: Color? {
         switch self {
-        case .healthy: color.opacity(0.16)
+        case .healthy, .ignored: color.opacity(0.16)
         case .strained, .critical: color.opacity(0.85)
         case .couldNotCheck, .notBuilt, .switchedOff: nil
         }

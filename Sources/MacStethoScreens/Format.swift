@@ -8,10 +8,27 @@ public enum Format {
 
     /// Free and total disk space in whole GB. Free rounds down, so it is never overstated.
     public static func diskSpace(freeBytes: Double, totalBytes: Double) -> String {
-        let free = (freeBytes / bytesPerGigabyte).rounded(.down)
-        let total = (totalBytes / bytesPerGigabyte).rounded()
-        let amount = free < 1 ? "Less than 1" : whole(free)
-        return "\(amount) GB free of \(whole(total))"
+        "\(gigabytes(freeBytes, .down)) GB free of \(gigabytes(totalBytes, .toNearestOrAwayFromZero))"
+    }
+
+    /// Bytes as whole GB. Rounding down, less than one is not said as none.
+    static func gigabytes(_ bytes: Double, _ rule: FloatingPointRoundingRule) -> String {
+        let amount = (bytes / bytesPerGigabyte).rounded(rule)
+        return rule == .down && amount < 1 ? "Less than 1" : whole(amount)
+    }
+
+    /// Installed memory in whole GB, counted as memory is.
+    static func memoryGigabytes(_ bytes: Int64) -> String {
+        whole((Double(bytes) / bytesPerMemoryGigabyte).rounded())
+    }
+
+    /// A date written the same way on every Mac.
+    static func date(_ date: Date, _ pattern: String, in timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
     }
 
     /// How long ago the checkup ended. A clock moved back reads as just now.
@@ -25,8 +42,7 @@ public enum Format {
     /// The chip and memory size, as in "M1, 8 GB."
     public static func machine(_ machine: Machine) -> String {
         let chip = machine.chip.replacingOccurrences(of: "Apple ", with: "")
-        let memory = (Double(machine.memoryBytes) / bytesPerMemoryGigabyte).rounded()
-        return "\(chip), \(whole(memory)) GB."
+        return "\(chip), \(memoryGigabytes(machine.memoryBytes)) GB."
     }
 
     private static func ago(_ amount: Double, _ unit: String) -> String {

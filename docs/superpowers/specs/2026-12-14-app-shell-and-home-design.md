@@ -98,7 +98,7 @@ Both are drawn in code from the mockup's shapes, so they stay sharp at any size 
 
 ## Changes to the checkup engine
 
-- **Readings.** A result must carry its numbers even when nothing is wrong, or a healthy disk cannot show "98 GB free of 256". Each check result gains a list of readings, marked shareable or not like a finding's numbers. This extends the earlier spec **(call)**.
+- **Readings.** A result must carry its numbers even when nothing is wrong, or a healthy disk cannot show "98 GB free of 256". Each check result gains a list of readings, marked shareable or not like a finding's numbers. This extends the earlier spec **(call)**. *The shareable mark is replaced by report lines: see [Shareable report and ignore list](2026-12-14-report-and-ignore-design.md).*
 - **Early Stop.** A Stop pressed before the engine has begun must still discard the run.
 - **Stuck check.** A check still running from an earlier run is not started again. It is reported as could not check, unavailable **(call)**.
 

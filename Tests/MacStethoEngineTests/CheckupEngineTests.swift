@@ -46,6 +46,7 @@ private struct FakeCheck: Check {
     var gate: Gate?
     var fails = false
     let area = Area.disk
+    let name: StaticString = "fake"
 
     func collect() async throws -> Int {
         await gate?.pass()
@@ -125,6 +126,7 @@ private struct BlockingCheck: Check {
     let release = DispatchSemaphore(value: 0)
     let id = "blocking"
     let area = Area.disk
+    let name: StaticString = "blocking"
 
     func collect() async throws -> Int { 0 }
 

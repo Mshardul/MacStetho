@@ -14,7 +14,7 @@ public enum Mood: String, CaseIterable, Sendable {
 
 /// How one area of the Mac is drawn.
 public enum PartState: CaseIterable, Equatable, Sendable {
-    case healthy, strained, critical, couldNotCheck, notBuilt, switchedOff
+    case healthy, strained, critical, couldNotCheck, notBuilt, switchedOff, ignored
 
     /// The words under the area's name.
     public var label: String {
@@ -25,6 +25,7 @@ public enum PartState: CaseIterable, Equatable, Sendable {
         case .couldNotCheck: "Could not check"
         case .notBuilt: "Not built yet"
         case .switchedOff: "Switched off"
+        case .ignored: "Ignored"
         }
     }
 }
@@ -82,9 +83,10 @@ public struct HomeContent: Equatable, Sendable {
         self.mood = mood
     }
 
-    /// Home for the results of a checkup. `diskDisabled` tells a switched-off check from a missing one.
-    public init(results: CheckupResults, diskDisabled: Bool) {
-        let disk = DiskReport(results: results, disabled: diskDisabled)
+    /// Home for the results of a checkup. `diskDisabled` tells a switched-off check from a missing one,
+    /// and `hidden` holds the ids of ignored findings.
+    public init(results: CheckupResults, diskDisabled: Bool, hidden: Set<String> = []) {
+        let disk = DiskReport(results: results, disabled: diskDisabled, hidden: hidden)
         let parts = [Area.processor, .memory, .disk, .battery].map { area in
             area == .disk ? disk.part : MapPart(area: area, state: .notBuilt, value: "", offersAccess: false)
         }

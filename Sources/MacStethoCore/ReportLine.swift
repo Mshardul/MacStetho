@@ -1,0 +1,41 @@
+/// One line of the shareable report: a label and what follows it.
+///
+/// Its texts are `StaticString`, so the compiler refuses anything built while the app runs,
+/// and no private name can get into a line.
+public struct ReportLine: Equatable, Sendable {
+    /// One piece of a line, after the label.
+    public enum Part: Equatable, Sendable {
+        /// Words typed into the code.
+        case words(StaticString)
+        /// A number of bytes, said as whole gigabytes rounded this way.
+        case gigabytes(Double, FloatingPointRoundingRule)
+
+        /// Whether two parts say the same.
+        public static func == (lhs: Part, rhs: Part) -> Bool {
+            switch (lhs, rhs) {
+            case (.words(let left), .words(let right)):
+                "\(left)" == "\(right)"
+            case (.gigabytes(let left, let leftRule), .gigabytes(let right, let rightRule)):
+                left == right && leftRule == rightRule
+            default:
+                false
+            }
+        }
+    }
+
+    /// What the line is about.
+    public let label: StaticString
+    /// What it says, in order.
+    public let parts: [Part]
+
+    /// A line from its label and parts.
+    public init(label: StaticString, parts: [Part]) {
+        self.label = label
+        self.parts = parts
+    }
+
+    /// Whether two lines say the same.
+    public static func == (lhs: ReportLine, rhs: ReportLine) -> Bool {
+        "\(lhs.label)" == "\(rhs.label)" && lhs.parts == rhs.parts
+    }
+}

@@ -1,11 +1,16 @@
 /// The part of the Mac a check or finding belongs to.
-public enum Area: String, Codable, Sendable {
+public enum Area: String, CaseIterable, Codable, Sendable {
     case processor, memory, disk, battery, network, apps, startup
 }
 
 /// How much a finding matters.
-public enum Level: String, Codable, Sendable {
+public enum Level: String, Codable, Comparable, Sendable {
     case needsAttention, serious
+
+    /// Whether the first is milder than the second.
+    public static func < (lhs: Level, rhs: Level) -> Bool {
+        lhs == .needsAttention && rhs == .serious
+    }
 }
 
 /// How much an action can cost the user.
@@ -26,15 +31,12 @@ public struct Metric: Codable, Equatable, Sendable {
     public let value: Double
     /// What the number counts.
     public let unit: MetricUnit
-    /// Whether it may appear in the shareable report.
-    public let isShareable: Bool
 
-    /// A metric, kept out of the shareable report unless said otherwise.
-    public init(name: String, value: Double, unit: MetricUnit, isShareable: Bool = false) {
+    /// One number with its unit.
+    public init(name: String, value: Double, unit: MetricUnit) {
         self.name = name
         self.value = value
         self.unit = unit
-        self.isShareable = isShareable
     }
 }
 
@@ -63,6 +65,8 @@ public struct Finding: Codable, Equatable, Identifiable, Sendable {
     public let area: Area
     /// How much it matters.
     public let level: Level
+    /// A few words naming the problem.
+    public let title: String
     /// Why it matters.
     public let explanation: String
     /// The numbers behind it.
@@ -72,12 +76,13 @@ public struct Finding: Codable, Equatable, Identifiable, Sendable {
 
     /// A finding with its explanation.
     public init(
-        id: String, area: Area, level: Level, explanation: String,
+        id: String, area: Area, level: Level, title: String, explanation: String,
         metrics: [Metric] = [], actions: [Action] = []
     ) {
         self.id = id
         self.area = area
         self.level = level
+        self.title = title
         self.explanation = explanation
         self.metrics = metrics
         self.actions = actions
@@ -107,13 +112,22 @@ public struct CheckResult: Codable, Equatable, Sendable {
     public let outcome: CheckOutcome
     /// The numbers it read, whether or not anything is wrong.
     public let readings: [Metric]
+    /// What the check puts in the shareable report. Never written out or read back.
+    public private(set) var report: [ReportLine] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case checkID, area, outcome, readings
+    }
 
     /// The result of one check.
-    public init(checkID: String, area: Area, outcome: CheckOutcome, readings: [Metric] = []) {
+    public init(
+        checkID: String, area: Area, outcome: CheckOutcome, readings: [Metric] = [], report: [ReportLine] = []
+    ) {
         self.checkID = checkID
         self.area = area
         self.outcome = outcome
         self.readings = readings
+        self.report = report
     }
 }
 

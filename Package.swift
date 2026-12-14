@@ -8,7 +8,7 @@ let package = Package(
         .target(name: "MacStethoCore"),
         .testTarget(name: "MacStethoCoreTests", dependencies: ["MacStethoCore"]),
         .target(name: "MacStethoSettings", dependencies: ["MacStethoCore"]),
-        .testTarget(name: "MacStethoSettingsTests", dependencies: ["MacStethoSettings"]),
+        .testTarget(name: "MacStethoSettingsTests", dependencies: ["MacStethoSettings", "MacStethoCore"]),
         .target(name: "DiskSpaceCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
         .testTarget(
             name: "DiskSpaceCheckTests", dependencies: ["DiskSpaceCheck", "MacStethoCore", "MacStethoSettings"]),

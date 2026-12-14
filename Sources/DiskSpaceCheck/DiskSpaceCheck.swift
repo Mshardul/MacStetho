@@ -12,6 +12,8 @@ public struct DiskSpaceCheck: Check {
     public let id = "diskSpace"
     /// The part of the Mac it looks at.
     public let area = Area.disk
+    /// What the shareable report calls the check.
+    public let name: StaticString = "disk space"
 
     /// A check that reads through `reader` and warns below `limits`.
     public init(reader: any DiskSpaceReading, limits: DiskSpaceLimits) {
@@ -33,17 +35,34 @@ public struct DiskSpaceCheck: Check {
     public func judge(_ space: DiskSpace) -> [Finding] {
         guard let level = level(of: space) else { return [] }
         let finding = Finding(
-            id: "diskSpace.startupDisk", area: area, level: level, explanation: explanation(for: level),
-            metrics: readings(space))
+            id: "diskSpace.startupDisk", area: area, level: level, title: title(for: level),
+            explanation: explanation(for: level), metrics: readings(space))
         return [finding]
     }
 
     /// The free and total space.
     public func readings(_ space: DiskSpace) -> [Metric] {
         [
-            Metric(name: "freeBytes", value: Double(space.freeBytes), unit: .bytes, isShareable: true),
-            Metric(name: "totalBytes", value: Double(space.totalBytes), unit: .bytes, isShareable: true),
+            Metric(name: "freeBytes", value: Double(space.freeBytes), unit: .bytes),
+            Metric(name: "totalBytes", value: Double(space.totalBytes), unit: .bytes),
         ]
+    }
+
+    /// The free and total space, as the report says them.
+    public func reportLines(_ space: DiskSpace) -> [ReportLine] {
+        // Free rounds down, so it is never overstated.
+        let parts: [ReportLine.Part] = [
+            .gigabytes(Double(space.freeBytes), .down), .words("GB free of"),
+            .gigabytes(Double(space.totalBytes), .toNearestOrAwayFromZero),
+        ]
+        return [ReportLine(label: "Disk", parts: parts)]
+    }
+
+    private func title(for level: Level) -> String {
+        switch level {
+        case .serious: "Startup disk almost full"
+        case .needsAttention: "Startup disk running low"
+        }
     }
 
     private func level(of space: DiskSpace) -> Level? {

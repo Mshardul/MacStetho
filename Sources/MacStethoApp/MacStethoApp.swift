@@ -5,6 +5,7 @@ import MacStethoSettings
 import MacStethoSystem
 import MacStethoUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Until there is a menu bar item, closing the window quits the app.
 private final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -26,12 +27,40 @@ private struct RootView: View {
         .task { await model.open() }
     }
 
+    /// Does here what needs the Mac itself, and passes the rest to the model.
     private func send(_ command: Command) {
-        guard command == .allowAccess else {
+        switch command {
+        case .allowAccess:
+            if let url = URL(string: Self.permissionSettings) { NSWorkspace.shared.open(url) }
+        case .copyReport:
+            if let report = model.content().report { copy(report) }
+        case .saveReport:
+            // Taken before the panel opens, so what is saved is what was on screen.
+            if let report = model.content().report { save(report) }
+        case .showListFile:
+            NSWorkspace.shared.activateFileViewerSelecting([IgnoreStore.defaultFile])
+        default:
             model.send(command)
-            return
         }
-        if let url = URL(string: Self.permissionSettings) { NSWorkspace.shared.open(url) }
+    }
+
+    private func copy(_ report: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(report, forType: .string)
+    }
+
+    private func save(_ report: String) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "MacStetho health report.txt"
+        panel.allowedContentTypes = [.plainText]
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        do {
+            try report.write(to: file, atomically: true, encoding: .utf8)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "I could not save the report."
+            alert.runModal()
+        }
     }
 }
 
@@ -42,7 +71,8 @@ struct MacStethoApp: App {
     @State private var model = ScanModel(
         settings: { SettingsLoader(file: SettingsLoader.defaultFile).load(lastWorking: $0) },
         checks: { [DiskSpaceCheck(reader: SystemDiskSpaceReader(), limits: $0.diskSpace)] },
-        machine: SystemMachineReader())
+        machine: SystemMachineReader(),
+        ignored: IgnoreStore(file: IgnoreStore.defaultFile))
 
     /// One window of a fixed size.
     var body: some Scene {

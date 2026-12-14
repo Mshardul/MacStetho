@@ -18,10 +18,56 @@ public enum Phase: Equatable, Sendable {
     case home(HomeContent)
 }
 
+/// A tab of the Record page.
+public enum RecordTab: String, CaseIterable, Sendable {
+    case history = "History"
+    case report = "Health report"
+}
+
+/// A tab of the Settings page.
+public enum SettingsTab: String, CaseIterable, Sendable {
+    case general = "General"
+    case checks = "Checks"
+    case alerts = "Alerts"
+    case folders = "Folders"
+    case ignored = "Ignored"
+    case privacy = "Privacy and updates"
+}
+
 /// What the user asked for.
 public enum Command: Equatable, Sendable {
     case select(Page)
     case start, stop, showCheckList, hideCheckList, allowAccess
+    case choose(String)
+    case ignore(String)
+    case stopIgnoring(String)
+    case retryList, startNewList, showListFile, seeIgnored
+    case recordTab(RecordTab)
+    case settingsTab(SettingsTab)
+    case copyReport, saveReport
+}
+
+/// Where the user is in the app.
+struct Navigation {
+    var page = Page.scan
+    var showsCheckList = false
+    var recordTab = RecordTab.report
+    var settingsTab = SettingsTab.ignored
+    /// The finding chosen on the Treat page.
+    var chosen: String?
+
+    /// Moves as a command says. Commands that do not move are left alone.
+    mutating func apply(_ command: Command) {
+        switch command {
+        case .select(let target): page = target
+        case .showCheckList, .hideCheckList: showsCheckList = command == .showCheckList
+        case .choose(let id): chosen = id
+        case .recordTab(let tab): recordTab = tab
+        case .settingsTab(let tab): settingsTab = tab
+        case .seeIgnored: (page, settingsTab) = (.settings, .ignored)
+        default: break
+        }
+    }
 }
 
 /// Everything the window shows, as plain values.
@@ -39,9 +85,22 @@ public struct ScreenContent: Equatable, Sendable {
     /// Whether the list of what gets checked is open.
     public let showsCheckList: Bool
 
+    /// What the Treat page shows.
+    public let treat: TreatContent
+    /// What Settings > Ignored shows.
+    public let ignored: IgnoredContent
+    /// The tab chosen on the Record page.
+    public let recordTab: RecordTab
+    /// The tab chosen on the Settings page.
+    public let settingsTab: SettingsTab
+    /// The shareable report, or nil before the first checkup.
+    public let report: String?
+
     /// The window's content from its parts.
     public init(
-        page: Page, phase: Phase, subtitle: String, chip: String?, notices: [String], showsCheckList: Bool
+        page: Page, phase: Phase, subtitle: String, chip: String?, notices: [String], showsCheckList: Bool,
+        treat: TreatContent = TreatContent(empty: .notChecked), ignored: IgnoredContent = IgnoredContent(),
+        recordTab: RecordTab = .report, settingsTab: SettingsTab = .ignored, report: String? = nil
     ) {
         self.page = page
         self.phase = phase
@@ -49,12 +108,25 @@ public struct ScreenContent: Equatable, Sendable {
         self.chip = chip
         self.notices = notices
         self.showsCheckList = showsCheckList
+        self.treat = treat
+        self.ignored = ignored
+        self.recordTab = recordTab
+        self.settingsTab = settingsTab
+        self.report = report
     }
 
     /// The window's title.
     public var title: String {
-        guard page == .scan else { return page.name }
-        return switch phase {
+        switch page {
+        case .scan: scanTitle
+        case .treat: "Prescription"
+        case .record: recordTab == .report ? "Health report to share" : "Medical record"
+        default: page.name
+        }
+    }
+
+    private var scanTitle: String {
+        switch phase {
         case .welcome: "Welcome"
         case .checking: "Checking your Mac"
         case .home(let home): home.title

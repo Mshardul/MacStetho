@@ -12,6 +12,8 @@ public protocol Check: Sendable {
     var id: String { get }
     /// The part of the Mac it looks at.
     var area: Area { get }
+    /// What the shareable report calls the check.
+    var name: StaticString { get }
 
     /// Reads the facts through a reader.
     func collect() async throws -> Facts
@@ -19,11 +21,16 @@ public protocol Check: Sendable {
     func judge(_ facts: Facts) -> [Finding]
     /// The numbers behind the facts, reported even when nothing is wrong. Reads nothing.
     func readings(_ facts: Facts) -> [Metric]
+    /// What the facts add to the shareable report. Reads nothing.
+    func reportLines(_ facts: Facts) -> [ReportLine]
 }
 
 extension Check {
     /// No numbers, unless a check has some to show.
     public func readings(_ facts: Facts) -> [Metric] { [] }
+
+    /// Nothing in the report, unless a check gives lines.
+    public func reportLines(_ facts: Facts) -> [ReportLine] { [] }
 
     /// Runs the check. A failure becomes "could not check".
     ///
@@ -32,7 +39,7 @@ extension Check {
     public func run() async -> CheckResult {
         do {
             let facts = try await collect()
-            return result(.checked(judge(facts)), readings: readings(facts))
+            return result(.checked(judge(facts)), readings: readings(facts), report: reportLines(facts))
         } catch ReadError.permissionDenied {
             return result(.couldNotCheck(.permissionDenied))
         } catch ReadError.unavailable {
@@ -42,8 +49,10 @@ extension Check {
         }
     }
 
-    private func result(_ outcome: CheckOutcome, readings: [Metric] = []) -> CheckResult {
-        CheckResult(checkID: id, area: area, outcome: outcome, readings: readings)
+    private func result(
+        _ outcome: CheckOutcome, readings: [Metric] = [], report: [ReportLine] = []
+    ) -> CheckResult {
+        CheckResult(checkID: id, area: area, outcome: outcome, readings: readings, report: report)
     }
 }
 

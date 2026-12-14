@@ -2,10 +2,14 @@ import MacStethoCore
 import MacStethoScreens
 import Testing
 
+private func finding(_ level: Level) -> [Finding] {
+    [Finding(id: "diskSpace.startupDisk", area: .disk, level: level, title: "x", explanation: "x")]
+}
+
 private func results(
     free: Double = 98e9, level: Level? = nil, reason: CouldNotCheckReason? = nil
 ) -> CheckupResults {
-    let findings = level.map { [Finding(id: "diskSpace.startupDisk", area: .disk, level: $0, explanation: "x")] } ?? []
+    let findings = level.map(finding) ?? []
     let outcome: CheckOutcome = reason.map { .couldNotCheck($0) } ?? .checked(findings)
     let readings = [
         Metric(name: "freeBytes", value: free, unit: .bytes),
@@ -59,6 +63,22 @@ func diskOutcomeDecidesHome(row: Row) {
     #expect(home.speech == Speech(headline: row.headline, body: row.body))
     #expect(home.mood == row.mood)
     #expect([0, 1, 3].allSatisfy { home.parts[$0].state == .notBuilt })
+}
+
+private let ignored: [(Level, String)] = [
+    (.needsAttention, "Your disk is running low."), (.serious, "Your disk is almost full."),
+]
+
+@Test(arguments: ignored)
+func anIgnoredWarningIsNotCalledHealthy(level: Level, headline: String) {
+    let free = level == .serious ? 9e9 : 25e9
+    let home = HomeContent(
+        results: results(free: free, level: level), diskDisabled: false, hidden: ["diskSpace.startupDisk"])
+    #expect(home.parts[2].state == .ignored)
+    #expect(home.parts[2].value == Format.diskSpace(freeBytes: free, totalBytes: 256e9))
+    #expect(home.title == "Disk warning ignored")
+    #expect(home.speech == Speech(headline: headline, body: "You asked me to leave it alone."))
+    #expect(home.mood == .content)
 }
 
 @Test func onlyARefusedPermissionOffersAccess() {

@@ -311,4 +311,3 @@ Found when the checkup engine was reviewed. Settle each when its feature is plan
 |---|---|
 | App shell and home | Stop pressed before a checkup has begun is ignored. The screen must offer Stop only once it has begun, or the engine must remember it. |
 | First slow check | A check that does not respond to Stop keeps running, and the next checkup starts another copy. |
-| Shareable report | Only a finding's numbers say whether they may be shared. Its identity, explanation and action titles have no such mark, so a file check could put a path in one. |

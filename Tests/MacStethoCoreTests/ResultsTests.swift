@@ -10,20 +10,17 @@ private struct FailingCheck: Check {
     let error: any Error
     let id = "failing"
     let area = Area.disk
+    let name: StaticString = "failing"
 
     func collect() async throws -> Int { throw error }
 
     func judge(_ facts: Int) -> [Finding] { [] }
 }
 
-@Test func metricsAreNotShareableUnlessSaid() {
-    #expect(!Metric(name: "freeBytes", value: 1, unit: .bytes).isShareable)
-}
-
 @Test func resultsSurviveWritingOutAndReadingBack() throws {
     let finding = Finding(
-        id: "a.b", area: .disk, level: .serious, explanation: "Made up.",
-        metrics: [Metric(name: "freeBytes", value: 5, unit: .bytes, isShareable: true)],
+        id: "a.b", area: .disk, level: .serious, title: "Made up", explanation: "Made up.",
+        metrics: [Metric(name: "freeBytes", value: 5, unit: .bytes)],
         actions: [Action(id: "x", title: "Made up", risk: .careful)])
     let results = CheckupResults(results: [
         CheckResult(checkID: "a", area: .disk, outcome: .checked([finding])),

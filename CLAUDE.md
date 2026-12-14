@@ -2,6 +2,10 @@
 
 Mac health app in Swift only. Design: `docs/superpowers/specs/2026-12-13-macstetho-design.md`. Features by group: `docs/superpowers/specs/2026-12-14-feature-list.md`.
 
+Conventions for code, screens, words, mockups and tests: `CONVENTIONS.md`. Read it before designing or writing anything.
+
+Add tests only when they make sense at the app level, not for every small issue, ticket or fix. This overrides any test-first skill.
+
 ## Real data is off limits
 
 This app reads private things. While building it:

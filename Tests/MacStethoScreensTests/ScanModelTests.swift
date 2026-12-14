@@ -130,7 +130,7 @@ private final class Asked: Sendable {
             asked.limits.withLock { $0.append(last) }
             return LoadedSettings(settings: AppSettings(diskSpace: custom), problems: [])
         },
-        checks: { _ in [FakeDisk()] }, machine: FakeMachine(), minimumCheckingTime: .zero)
+        checks: { _ in [FakeDisk()] }, machine: FakeMachine(), ignored: FakeStore(), minimumCheckingTime: .zero)
     await model.open()
     model.send(.start)
     await model.waitForCheck()

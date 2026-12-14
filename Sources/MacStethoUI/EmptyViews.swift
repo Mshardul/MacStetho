@@ -2,7 +2,7 @@ import MacStethoScreens
 import SwiftUI
 
 /// The doctor in the middle of an otherwise empty page, with a few words.
-private struct EmptyPage<Below: View>: View {
+struct EmptyPage<Below: View>: View {
     let title: String
     let text: String
     @ViewBuilder let below: Below
@@ -20,6 +20,19 @@ private struct EmptyPage<Below: View>: View {
         }
         .padding(.top, 56)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// Runs a checkup from another page and shows it.
+struct RunCheckupButton: View {
+    let send: (Command) -> Void
+
+    var body: some View {
+        Button("Run checkup") {
+            send(.start)
+            send(.select(.scan))
+        }
+        .buttonStyle(StethoButtonStyle())
     }
 }
 
