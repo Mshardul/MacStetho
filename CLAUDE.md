@@ -16,6 +16,7 @@ This app reads private things. While building it:
 - The author does all commits, pushes and releases.
 - One feature group at a time: plan in depth with mockups, then build.
 - Mockup HTML holds no styling; it all comes from shared CSS.
+- Implementation plans are scratch: write them to `.superpowers/plans/`, not `docs/`.
 
 ## Commands
 

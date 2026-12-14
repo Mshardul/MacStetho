@@ -1,5 +1,5 @@
 /* The inside of the Mac. areas: { processor, memory, disk, battery }, each { state, value }. */
-MS.stateLabel = { ok: 'Healthy', warn: 'Strained', bad: 'Critical', unknown: 'Could not check' };
+MS.stateLabel = { ok: 'Healthy', warn: 'Strained', bad: 'Critical', unknown: 'Could not check', none: 'Not built yet', off: 'Switched off' };
 
 MS.bodyMap = (areas) => {
   const rects = (n, make) => Array.from({ length: n }, (_, i) => make(i)).join('');

@@ -4,7 +4,24 @@
   const treatButtons = MS.buttons(MS.button('See prescription', 'dark'), MS.button('Later', 'outline-dark'));
   const critical = MS.health('bad', 'warn', 'bad', 'ok');
 
+  /* The first build: only the disk can be checked, and there is no history or treatment yet. */
+  const later = { state: 'none', value: '' };
+  const only = (disk) => ({ processor: later, memory: later, disk, battery: later });
+  const first = ({ disk, title, say, text, notice }) => MS.homeScreen({ areas: only(disk), title, notice, card: '', say: MS.speech(say, text) });
+  const alone = 'It is the only thing I can check so far.';
+  const fineDisk = { disk: MS.area.disk.ok, title: 'Your disk is in good health', say: 'Your disk looks fine.', text: alone };
+
   MS.page('scan', [
+    { id: 'first-build', name: 'First build', views: [
+      { name: 'Disk fine', note: 'The other areas are greyed out and do not affect the doctor.', render: () => first(fineDisk) },
+      { name: 'Disk needs attention', render: () => first({ disk: MS.area.disk.warn, title: 'Your disk needs care', say: 'Your disk is running low.', text: `Updates and large files need room. ${alone}` }) },
+      { name: 'Disk serious', render: () => first({ disk: MS.area.disk.bad, title: 'Your disk needs care', say: 'Your disk is almost full.', text: `macOS may be unable to update, and apps may fail to save. ${alone}` }) },
+      { name: 'No permission', render: () => first({ disk: { ...MS.area.disk.unknown, action: 'Allow access' }, title: 'I could not check your disk', say: 'I could not check your disk.', text: 'Allow access, then check again.' }) },
+      { name: 'Could not read', note: 'Failed for another reason: no button on the picture.', render: () => first({ disk: { state: 'unknown', value: 'Not read' }, title: 'I could not check your disk', say: 'I could not check your disk.', text: 'Try again. Nothing was changed.' }) },
+      { name: 'Disk check switched off', note: 'Turned off in the settings file.', render: () => first({ disk: { state: 'off', value: '' }, title: 'Nothing was checked', say: 'There is nothing to look at.', text: 'The disk check is switched off in your settings file.' }) },
+      { name: 'Settings file problem', note: 'The message sits at the bottom left, in empty space.', render: () => first({ ...fineDisk, notice: MS.notice('Your settings file could not be read. The usual limits are in use.', 'warn') }) },
+      { name: 'A page that is not built', render: () => MS.window({ active: 'processor', title: 'Processor', body: MS.empty({ title: 'Not built yet', text: 'I cannot look at this yet. It is coming.' }) }) },
+    ] },
     { id: 'results', name: 'Health', views: [
       { id: 'well', name: 'All well', note: 'Nothing needs attention: content face.', render: () => MS.homeScreen({ areas: MS.health('ok', 'ok', 'ok', 'ok'), title: 'Your Mac is in good health', say: MS.speech('Nothing to treat today.', 'I looked at all four areas. I will tell you if something changes.') }) },
       { id: 'one', name: '1 area', note: 'One area needs attention: worried face.', render: () => MS.homeScreen({ areas: MS.health('ok', 'ok', 'bad', 'ok'), title: 'Your disk needs care', say: MS.speech('Your disk is the problem.', '15 GB left, and it has been shrinking for weeks. 28.6 GB can come back with little risk.', treatButtons) }) },

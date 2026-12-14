@@ -1,6 +1,9 @@
 /* Layout of each screen. Looks come from components.css. */
 .home-map { flex: 1; display: flex; justify-content: center; align-items: center; min-height: 0; }
 .home-foot { display: grid; grid-template-columns: 180px 1fr 340px; gap: var(--space-5); align-items: center; height: 184px; flex: none; }
+.home-map { position: relative; }
+.home-map > .notice { position: absolute; left: 0; bottom: 0; }
+.home-foot > .speech:last-child { grid-column: 2 / -1; }
 .map-action rect { fill: var(--warn); }
 .map-action text { fill: var(--text-on-light); font-size: 13px; font-weight: 600; }
 
@@ -32,6 +35,10 @@
 .map-bad .map-part { fill: rgba(255, 125, 110, 0.85); stroke: var(--bad); }
 .map-unknown .map-lead { stroke: var(--unknown); stroke-dasharray: 5 5; }
 .map-unknown .map-part { fill: none; stroke: var(--unknown); stroke-dasharray: 5 5; }
+.map-none, .map-off { opacity: 0.55; }
+.map-none .map-lead, .map-off .map-lead { stroke: var(--unknown); }
+.map-none .map-part, .map-off .map-part { fill: none; stroke: var(--unknown); }
+.map-none .map-state, .map-off .map-state { fill: var(--unknown); }
 .map-name { font-family: var(--font-display); font-weight: 700; font-size: 19px; fill: var(--text-bright); }
 .map-value { font-size: 13px; fill: var(--text-mute); }
 .map-state { font-size: 12.5px; font-weight: 600; }
