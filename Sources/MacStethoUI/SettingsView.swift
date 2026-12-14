@@ -1,9 +1,10 @@
 import MacStethoScreens
 import SwiftUI
 
-/// The settings. Only the Ignored tab is built.
+/// The settings. Only the General and Ignored tabs are built.
 struct SettingsView: View {
     let tab: SettingsTab
+    let general: GeneralContent
     let ignored: IgnoredContent
     let send: (Command) -> Void
 
@@ -15,10 +16,10 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var page: some View {
-        if tab == .ignored {
-            IgnoredView(ignored: ignored, send: send)
-        } else {
-            NotBuiltView()
+        switch tab {
+        case .general: GeneralView(general: general, send: send)
+        case .ignored: IgnoredView(ignored: ignored, send: send)
+        default: NotBuiltView()
         }
     }
 }
@@ -35,7 +36,7 @@ private struct IgnoredView: View {
     var body: some View {
         HStack(alignment: .top, spacing: Theme.Space.xlarge) {
             left.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            DoctorSays(mood: ignored.state == .unreadable ? .puzzled : .content, speech: Self.help)
+            DoctorSays(mood: ignored.mood, speech: Self.help)
                 .frame(width: 300)
         }
         .overlay(alignment: .bottomLeading) {

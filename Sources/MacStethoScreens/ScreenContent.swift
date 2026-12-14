@@ -44,6 +44,7 @@ public enum Command: Equatable, Sendable {
     case retryList, startNewList, showListFile, seeIgnored
     case recordTab(RecordTab)
     case settingsTab(SettingsTab)
+    case setMoodFollows(Bool)
     case copyReport, saveReport
 }
 
@@ -52,7 +53,7 @@ struct Navigation {
     var page = Page.scan
     var showsCheckList = false
     var recordTab = RecordTab.report
-    var settingsTab = SettingsTab.ignored
+    var settingsTab = SettingsTab.general
     /// The finding chosen on the Treat page.
     var chosen: String?
 
@@ -93,6 +94,8 @@ public struct ScreenContent: Equatable, Sendable {
     public let recordTab: RecordTab
     /// The tab chosen on the Settings page.
     public let settingsTab: SettingsTab
+    /// What Settings > General shows.
+    public let general: GeneralContent
     /// The shareable report, or nil before the first checkup.
     public let report: String?
 
@@ -100,7 +103,8 @@ public struct ScreenContent: Equatable, Sendable {
     public init(
         page: Page, phase: Phase, subtitle: String, chip: String?, notices: [String], showsCheckList: Bool,
         treat: TreatContent = TreatContent(empty: .notChecked), ignored: IgnoredContent = IgnoredContent(),
-        recordTab: RecordTab = .report, settingsTab: SettingsTab = .ignored, report: String? = nil
+        recordTab: RecordTab = .report, settingsTab: SettingsTab = .ignored,
+        general: GeneralContent = GeneralContent(), report: String? = nil
     ) {
         self.page = page
         self.phase = phase
@@ -112,6 +116,7 @@ public struct ScreenContent: Equatable, Sendable {
         self.ignored = ignored
         self.recordTab = recordTab
         self.settingsTab = settingsTab
+        self.general = general
         self.report = report
     }
 

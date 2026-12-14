@@ -85,7 +85,7 @@ An area with no check has no result. Home shows "not built yet", and it does not
 
 ## Configuration
 
-- Defaults live in code. The settings file holds only what the user changes.
+- Defaults live in code. The settings file holds only what the user changes. *Choices made on screen are saved apart from it: see [Mood preference](2026-12-14-mood-preference-design.md).*
 - Configurable: each check's limits, which checks run, and which folders they search.
 - User-written checks are left for later; the file format carries a version number so they can be added.
 - A file that cannot be read means defaults are used and the user is told. The file is not overwritten.

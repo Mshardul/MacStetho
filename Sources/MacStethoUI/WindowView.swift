@@ -76,7 +76,8 @@ public struct WindowView: View {
         case .scan: scanPage
         case .treat: TreatView(treat: content.treat, send: send)
         case .record: RecordView(tab: content.recordTab, report: content.report, send: send)
-        case .settings: SettingsView(tab: content.settingsTab, ignored: content.ignored, send: send)
+        case .settings:
+            SettingsView(tab: content.settingsTab, general: content.general, ignored: content.ignored, send: send)
         default: NotBuiltView()
         }
     }

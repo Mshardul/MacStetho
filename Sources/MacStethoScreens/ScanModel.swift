@@ -25,9 +25,10 @@ public final class ScanModel {
     /// Goes up on each start and stop, so late news from an older run is dropped.
     @ObservationIgnored private var runNumber = 0
     @ObservationIgnored private var ended = 0
-    @ObservationIgnored private var askedForList = false
+    @ObservationIgnored private var askedForSaved = false
 
     private let ignored: IgnoreList
+    private let choices: SavedChoices
     private let engine = CheckupEngine(checks: [])
     private let loadSettings: @Sendable (DiskSpaceLimits) -> LoadedSettings
     private let makeChecks: @Sendable (AppSettings) -> [any Check]
@@ -36,12 +37,13 @@ public final class ScanModel {
     private let now: @Sendable () -> Date
 
     /// A model that reads settings, builds checks, reads the machine and keeps the ignore list
-    /// through what it is given.
+    /// and the choices made on screen through what it is given.
     public init(
         settings: @escaping @Sendable (DiskSpaceLimits) -> LoadedSettings,
         checks: @escaping @Sendable (AppSettings) -> [any Check],
         machine: any MachineReading,
         ignored: any IgnoreStoring,
+        preferences: any PreferenceStoring,
         minimumCheckingTime: Duration = .seconds(1),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -49,14 +51,15 @@ public final class ScanModel {
         makeChecks = checks
         reader = machine
         self.ignored = IgnoreList(store: ignored)
+        choices = SavedChoices(store: preferences)
         hold = minimumCheckingTime
         self.now = now
     }
 
-    /// Reads the settings, the ignore list and the machine, at launch.
+    /// Reads the settings, what the app has saved and the machine, at launch.
     public func open() async {
         reloadSettings()
-        loadListOnce()
+        loadSavedOnce()
         machine = try? await reader.machine()
     }
 
@@ -69,19 +72,27 @@ public final class ScanModel {
         case .stopIgnoring(let id): ignored.stopIgnoring(id: id)
         case .retryList: ignored.load()
         case .startNewList: ignored.startNew()
+        case .setMoodFollows(let follows): choices.setMoodFollows(follows)
         default: move(command)
         }
     }
 
     /// What the window shows now.
     public func content() -> ScreenContent {
-        ScreenContent(
+        let follows = choices.current.moodFollowsMac
+        return ScreenContent(
             page: navigation.page, phase: phase, subtitle: subtitle, chip: machine?.chip,
-            notices: notices, showsCheckList: navigation.showsCheckList,
-            treat: TreatContent(run: lastRun, list: ignored, chosen: navigation.chosen),
-            ignored: IgnoredContent(list: ignored), recordTab: navigation.recordTab,
+            notices: notices + [choices.notice].compactMap { $0 }, showsCheckList: navigation.showsCheckList,
+            treat: TreatContent(run: lastRun, list: ignored, chosen: navigation.chosen, moodFollows: follows),
+            ignored: IgnoredContent(list: ignored, moodFollows: follows), recordTab: navigation.recordTab,
             settingsTab: navigation.settingsTab,
+            general: GeneralContent(moodFollowsMac: follows, message: choices.message ?? choices.notice),
             report: lastRun?.report(machine: machine, list: ignored))
+    }
+
+    /// Returns when the saved choices have no work left.
+    public func waitForChoices() async {
+        await choices.wait()
     }
 
     /// Returns when no checkup is running.
@@ -98,7 +109,8 @@ public final class ScanModel {
         switch stage {
         case .welcome: .welcome
         case .checking(let progress): .checking(progress: progress)
-        case .home: lastRun.map { .home($0.home(ignored)) } ?? .welcome
+        case .home:
+            lastRun.map { .home($0.home(ignored).faced(following: choices.current.moodFollowsMac)) } ?? .welcome
         }
     }
 
@@ -128,10 +140,11 @@ public final class ScanModel {
         notices = loaded.problems.map(\.notice)
     }
 
-    private func loadListOnce() {
-        guard !askedForList else { return }
-        askedForList = true
+    private func loadSavedOnce() {
+        guard !askedForSaved else { return }
+        askedForSaved = true
         ignored.load()
+        choices.load()
     }
 
     private func ignore(_ id: String) {
@@ -142,7 +155,7 @@ public final class ScanModel {
     private func start() {
         if case .checking = stage { return }
         reloadSettings()
-        loadListOnce()
+        loadSavedOnce()
         navigation.showsCheckList = false
         let checks = makeChecks(settings)
         let disabled = settings.disabledChecks
@@ -180,8 +193,10 @@ public final class ScanModel {
             Task { @MainActor in self.advance(run: number, of: total) }
         }
         try? await Task.sleep(until: began + hold, clock: clock)
-        // No result is shown before the ignore list is read, so nothing ignored flashes up.
+        // No result is shown before what was saved is read, so nothing ignored and no
+        // unwanted face flashes up.
         await ignored.wait()
+        await choices.wait()
         guard !Task.isCancelled, number == runNumber else { return }
         guard let results else {
             stage = lastRun == nil ? .welcome : .home
@@ -200,7 +215,10 @@ public final class ScanModel {
 
     private func move(_ command: Command) {
         // A message about one page's action would be out of place on the next.
-        if case .select = command { ignored.dismissMessage() }
+        if case .select = command {
+            ignored.dismissMessage()
+            choices.dismissMessage()
+        }
         navigation.apply(command)
     }
 

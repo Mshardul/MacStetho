@@ -10,6 +10,11 @@ public enum Mood: String, CaseIterable, Sendable {
         if troubled == 0 { return states.contains(.couldNotCheck) ? .puzzled : .content }
         return troubled <= 2 ? .worried : .pleading
     }
+
+    /// The face to show. Without `following`, only the faces for actions replace the content one.
+    public func shown(following: Bool) -> Mood {
+        following || self == .overjoyed || self == .attentive ? self : .content
+    }
 }
 
 /// How one area of the Mac is drawn.
@@ -81,6 +86,11 @@ public struct HomeContent: Equatable, Sendable {
         self.speech = speech
         self.parts = parts
         self.mood = mood
+    }
+
+    /// The same home, with the face that fits the choice about moods.
+    func faced(following: Bool) -> HomeContent {
+        HomeContent(title: title, speech: speech, parts: parts, mood: mood.shown(following: following))
     }
 
     /// Home for the results of a checkup. `diskDisabled` tells a switched-off check from a missing one,

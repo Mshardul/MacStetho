@@ -114,7 +114,7 @@ Each finding gains a short title, typed into the code.
 - It is saved as a file only the user can read. It is not encrypted yet, since it holds only the app's own fixed text. Encryption comes before file or folder names can enter it, designed together with history once the signing certificate can be tested.
 - Each entry also keeps the finding's title, so Settings can show it when no current finding matches.
 - It is read off the main thread. Findings, the report's count and "Ignore this" wait until it has been read.
-- **(proposed)** Settings shows only the Ignored tab for now. The other tabs say "not built yet".
+- **(proposed)** Settings shows only the Ignored tab for now. The other tabs say "not built yet". *General has since been built: see [Mood preference](2026-12-14-mood-preference-design.md).*
 
 ### When things go wrong
 

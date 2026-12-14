@@ -21,6 +21,8 @@ public enum Theme {
         public static let lineSoft = Color(hex: 0x1D4260)
         /// Button and notice borders.
         public static let lineStrong = Color(hex: 0x3D7299)
+        /// The track of a switch that is off.
+        public static let switchOff = Color(hex: 0x35556F)
         /// Ordinary text.
         public static let text = Color(hex: 0xD8EFFF)
         /// Headings.

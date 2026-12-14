@@ -72,6 +72,34 @@ actor FakeStore: IgnoreStoring {
     }
 }
 
+actor FakePreferences: PreferenceStoring {
+    private(set) var saved: Preferences
+    private var failsLoad = false
+    private var failsSave = false
+    private let gate: Gate?
+
+    init(_ saved: Preferences = Preferences(), gate: Gate? = nil) {
+        self.saved = saved
+        self.gate = gate
+    }
+
+    func fail(load: Bool = false, save: Bool = false) {
+        failsLoad = load
+        failsSave = save
+    }
+
+    func load() async throws -> Preferences {
+        await gate?.pass()
+        if failsLoad { throw StoreError() }
+        return saved
+    }
+
+    func save(_ preferences: Preferences) async throws {
+        if failsSave { throw StoreError() }
+        saved = preferences
+    }
+}
+
 struct FakeDisk: Check {
     var gate: Gate?
     var level: Level?
@@ -112,10 +140,11 @@ struct FakeMachine: MachineReading {
 func makeModel(
     gate: Gate? = nil, loaded: LoadedSettings = LoadedSettings(settings: .default, problems: []),
     machine: FakeMachine = FakeMachine(), hold: Duration = .zero,
-    disk: FakeDisk? = nil, store: FakeStore = FakeStore()
+    disk: FakeDisk? = nil, store: FakeStore = FakeStore(), choices: FakePreferences = FakePreferences()
 ) -> ScanModel {
     ScanModel(
         settings: { _ in loaded },
         checks: { _ in [disk ?? FakeDisk(gate: gate)] },
-        machine: machine, ignored: store, minimumCheckingTime: hold, now: { Date(timeIntervalSince1970: 0) })
+        machine: machine, ignored: store, preferences: choices, minimumCheckingTime: hold,
+        now: { Date(timeIntervalSince1970: 0) })
 }

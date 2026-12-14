@@ -19,6 +19,26 @@ struct StethoButtonStyle: ButtonStyle {
     }
 }
 
+/// The switch of the mockups. It is drawn here, since a system switch cannot be drawn in a test.
+struct SwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            Capsule()
+                .fill(configuration.isOn ? Theme.Dog.mint : Theme.Palette.switchOff)
+                .frame(width: 46, height: 27)
+                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                    Circle().fill(Theme.Dog.glint).frame(width: 21, height: 21).padding(3)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+        }
+    }
+}
+
 /// A message at the edge of the screen.
 struct NoticeView: View {
     let lines: [String]

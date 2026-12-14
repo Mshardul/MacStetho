@@ -22,6 +22,30 @@ Priorities: **Must** and **Good** are for the first public release, **Low** may 
 | Privacy and settings | nothing about the user sent anywhere; encrypted history; list of internet uses with switches; folders the user adds | | | search the whole home folder |
 | Shareable report | approved fields only; preview and copy; app names by checkbox | | full report | |
 
+### Blocked in Group A
+
+An item is ready again when the task it waits on is built. The mood preference, also in Group A, was not blocked and is built.
+
+| Item | Waits on | Group |
+|---|---|---|
+| App names by checkbox in the report | Processor: app owning each helper (first check to collect app names) | B |
+| Encrypted history | History: history and trends; also a test of the signing certificate | B |
+| Grey menu bar icon | Menu bar and alerts: menu bar item | B |
+| Scheduled checkup | Menu bar and alerts: background collector | B |
+| Specialist checkups | Processor and Memory: more than one check to choose from | B |
+| Preview; confirmation by risk level; Trash or delete | Disk map and files, or Developer leftovers: the first cleanup | C |
+| Bulk choice without Risky; unrecognised never Safe | the first cleanup, as above | C |
+| Activity log | the first cleanup, as above; also encryption, since it holds file names | C |
+| Restore from Trash and cleanup history | the activity log | C |
+| No cleanup if the ignore list cannot be read | the first cleanup | C |
+| Add a file or folder to the ignore list | Disk map and files: the file scanner | C |
+| Add an app to the ignore list | Apps: the list of apps | C |
+| Folders the user adds | Disk map and files: the file scanner | C |
+| Search the whole home folder | Disk map and files: the file scanner | C |
+| Full report | Disk map and files: the file scanner, which supplies the names | C |
+| Administrator rights setting | Apps: uninstall with leftovers (or Group B startup items, system-wide) | C |
+| List of internet uses with switches | Updates and distribution: self-update | E |
+
 ## Group B: Live health
 
 | Feature | Must | Good | Low | Later |
@@ -64,3 +88,5 @@ Priorities: **Must** and **Good** are for the first public release, **Low** may 
 ## Order
 
 A, B, C, D, E follows the design doc's build order. Group A is planned first. Its one real check is disk space.
+
+Once a group is completely done, its specs, plans and other working documents move to an `archived` subdirectory of the folder they are in. This list stays where it is.

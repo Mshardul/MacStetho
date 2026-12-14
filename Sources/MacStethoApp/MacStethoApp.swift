@@ -72,7 +72,8 @@ struct MacStethoApp: App {
         settings: { SettingsLoader(file: SettingsLoader.defaultFile).load(lastWorking: $0) },
         checks: { [DiskSpaceCheck(reader: SystemDiskSpaceReader(), limits: $0.diskSpace)] },
         machine: SystemMachineReader(),
-        ignored: IgnoreStore(file: IgnoreStore.defaultFile))
+        ignored: IgnoreStore(file: IgnoreStore.defaultFile),
+        preferences: PreferenceStore(file: PreferenceStore.defaultFile))
 
     /// One window of a fixed size.
     var body: some Scene {

@@ -64,11 +64,12 @@ public struct TreatContent: Equatable, Sendable {
     }
 
     @MainActor
-    init(run: CheckupRun?, list: IgnoreList, chosen: String?) {
+    init(run: CheckupRun?, list: IgnoreList, chosen: String?, moodFollows: Bool) {
         let items = (run?.findings ?? []).filter { !list.hides($0) }.map(Self.item)
+        let health = run?.home(list).mood ?? .content
         self.init(
             items: items, selected: items.contains { $0.id == chosen } ? chosen : nil,
-            empty: items.isEmpty ? Self.reason(run) : nil, mood: run?.home(list).mood ?? .content,
+            empty: items.isEmpty ? Self.reason(run) : nil, mood: health.shown(following: moodFollows),
             canIgnore: list.state == .ready, message: list.message)
     }
 

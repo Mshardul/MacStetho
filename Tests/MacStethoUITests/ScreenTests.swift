@@ -49,11 +49,12 @@ private let item = TreatItem(
 
 private func page(
     _ page: Page, treat: TreatContent = TreatContent(empty: .notChecked), ignored: IgnoredContent = IgnoredContent(),
-    record: RecordTab = .report, report: String? = nil
+    record: RecordTab = .report, report: String? = nil, tab: SettingsTab = .ignored,
+    general: GeneralContent = GeneralContent()
 ) -> ScreenContent {
     ScreenContent(
         page: page, phase: .welcome, subtitle: "Made up.", chip: "Apple M1", notices: [], showsCheckList: false,
-        treat: treat, ignored: ignored, recordTab: record, report: report)
+        treat: treat, ignored: ignored, recordTab: record, settingsTab: tab, general: general, report: report)
 }
 
 private func treatScreens() -> [(String, ScreenContent)] {
@@ -81,6 +82,12 @@ private func pageScreens() -> [(String, ScreenContent)] {
         ("settings-none", page(.settings)),
         ("settings-loading", page(.settings, ignored: IgnoredContent(state: .loading))),
         ("settings-unreadable", page(.settings, ignored: IgnoredContent(state: .unreadable))),
+        ("settings-general", page(.settings, tab: .general)),
+        ("settings-general-off", page(.settings, tab: .general, general: GeneralContent(moodFollowsMac: false))),
+        (
+            "settings-general-message",
+            page(.settings, tab: .general, general: GeneralContent(message: "Made up message."))
+        ),
     ]
 }
 

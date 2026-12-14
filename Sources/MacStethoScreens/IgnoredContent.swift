@@ -23,19 +23,25 @@ public struct IgnoredContent: Equatable, Sendable {
     public let rows: [Row]
     /// What went wrong with the list.
     public let message: String?
+    /// The doctor's face.
+    public let mood: Mood
 
     /// The tab from its parts.
-    public init(state: IgnoreList.State = .ready, rows: [Row] = [], message: String? = nil) {
+    public init(
+        state: IgnoreList.State = .ready, rows: [Row] = [], message: String? = nil, moodFollows: Bool = true
+    ) {
         self.state = state
         self.rows = rows
         self.message = message
+        let fitting: Mood = state == .unreadable ? .puzzled : .content
+        mood = fitting.shown(following: moodFollows)
     }
 
     @MainActor
-    init(list: IgnoreList) {
+    init(list: IgnoreList, moodFollows: Bool) {
         let rows = list.entries.map { entry in
             Row(id: entry.id, title: entry.title, note: "ignored on \(Format.date(entry.date, "yyyy-MM-dd"))")
         }
-        self.init(state: list.state, rows: rows, message: list.message)
+        self.init(state: list.state, rows: rows, message: list.message, moodFollows: moodFollows)
     }
 }
