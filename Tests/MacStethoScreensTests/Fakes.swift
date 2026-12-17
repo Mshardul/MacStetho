@@ -140,11 +140,12 @@ struct FakeMachine: MachineReading {
 func makeModel(
     gate: Gate? = nil, loaded: LoadedSettings = LoadedSettings(settings: .default, problems: []),
     machine: FakeMachine = FakeMachine(), hold: Duration = .zero,
-    disk: FakeDisk? = nil, store: FakeStore = FakeStore(), choices: FakePreferences = FakePreferences()
+    disk: FakeDisk? = nil, store: FakeStore = FakeStore(), choices: FakePreferences = FakePreferences(),
+    extra: [any Check] = []
 ) -> ScanModel {
     ScanModel(
         settings: { _ in loaded },
-        checks: { _ in [disk ?? FakeDisk(gate: gate)] },
+        checks: { _ in [disk ?? FakeDisk(gate: gate)] + extra },
         machine: machine, ignored: store, preferences: choices, minimumCheckingTime: hold,
         now: { Date(timeIntervalSince1970: 0) })
 }

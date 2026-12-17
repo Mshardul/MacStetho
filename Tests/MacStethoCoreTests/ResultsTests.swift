@@ -30,6 +30,22 @@ private struct FailingCheck: Check {
     #expect(try JSONDecoder().decode(CheckupResults.self, from: data) == results)
 }
 
+@Test func detailsAreNeverSaved() throws {
+    let row = ResourceRow(
+        id: "1", name: "Made Up Helper", ownerName: "Made Up App", ownerIsRunning: false, isSystem: false,
+        percent: 95, averagePercentSinceStart: 40, bytes: 1_000, runningSeconds: 60, port: 8080,
+        findingID: nil)
+    let result = CheckResult(
+        checkID: "a", area: .processor, outcome: .checked([]),
+        details: ResourceDetails(rows: [row], takenAt: Date(timeIntervalSince1970: 0)))
+    #expect(result.details != nil)
+    let data = try JSONEncoder().encode(result)
+    let text = try #require(String(data: data, encoding: .utf8))
+    #expect(!text.contains("Made Up Helper"))
+    #expect(!text.contains("Made Up App"))
+    #expect(try JSONDecoder().decode(CheckResult.self, from: data).details == nil)
+}
+
 @Test(arguments: [
     (ReadError.permissionDenied as any Error, CouldNotCheckReason.permissionDenied),
     (ReadError.unavailable, .unavailable),

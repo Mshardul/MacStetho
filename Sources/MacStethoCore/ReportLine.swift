@@ -9,6 +9,12 @@ public struct ReportLine: Equatable, Sendable {
         case words(StaticString)
         /// A number of bytes, said as whole gigabytes rounded this way.
         case gigabytes(Double, FloatingPointRoundingRule)
+        /// A percent, said as a whole number.
+        case percent(Double)
+        /// A count, said in digits.
+        case count(Int)
+        /// A number of bytes of memory, said as whole gigabytes of 1,073,741,824 bytes.
+        case memoryGigabytes(Double, FloatingPointRoundingRule)
 
         /// Whether two parts say the same.
         public static func == (lhs: Part, rhs: Part) -> Bool {
@@ -16,6 +22,12 @@ public struct ReportLine: Equatable, Sendable {
             case (.words(let left), .words(let right)):
                 "\(left)" == "\(right)"
             case (.gigabytes(let left, let leftRule), .gigabytes(let right, let rightRule)):
+                left == right && leftRule == rightRule
+            case (.percent(let left), .percent(let right)):
+                left == right
+            case (.count(let left), .count(let right)):
+                left == right
+            case (.memoryGigabytes(let left, let leftRule), .memoryGigabytes(let right, let rightRule)):
                 left == right && leftRule == rightRule
             default:
                 false

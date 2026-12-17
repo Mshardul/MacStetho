@@ -30,7 +30,7 @@ public final class ScanModel {
     private let ignored: IgnoreList
     private let choices: SavedChoices
     private let engine = CheckupEngine(checks: [])
-    private let loadSettings: @Sendable (DiskSpaceLimits) -> LoadedSettings
+    private let loadSettings: @Sendable (LastWorking) -> LoadedSettings
     private let makeChecks: @Sendable (AppSettings) -> [any Check]
     private let reader: any MachineReading
     private let hold: Duration
@@ -39,7 +39,7 @@ public final class ScanModel {
     /// A model that reads settings, builds checks, reads the machine and keeps the ignore list
     /// and the choices made on screen through what it is given.
     public init(
-        settings: @escaping @Sendable (DiskSpaceLimits) -> LoadedSettings,
+        settings: @escaping @Sendable (LastWorking) -> LoadedSettings,
         checks: @escaping @Sendable (AppSettings) -> [any Check],
         machine: any MachineReading,
         ignored: any IgnoreStoring,
@@ -80,14 +80,17 @@ public final class ScanModel {
     /// What the window shows now.
     public func content() -> ScreenContent {
         let follows = choices.current.moodFollowsMac
+        let processor = resourcePage(.processor)
+        let memory = resourcePage(.memory)
         return ScreenContent(
-            page: navigation.page, phase: phase, subtitle: subtitle, chip: machine?.chip,
+            page: navigation.page, phase: phase, subtitle: subtitle(processor: processor, memory: memory),
+            chip: machine?.chip,
             notices: notices + [choices.notice].compactMap { $0 }, showsCheckList: navigation.showsCheckList,
             treat: TreatContent(run: lastRun, list: ignored, chosen: navigation.chosen, moodFollows: follows),
             ignored: IgnoredContent(list: ignored, moodFollows: follows), recordTab: navigation.recordTab,
             settingsTab: navigation.settingsTab,
             general: GeneralContent(moodFollowsMac: follows, message: choices.message ?? choices.notice),
-            report: lastRun?.report(machine: machine, list: ignored))
+            report: lastRun?.report(machine: machine, list: ignored), processor: processor, memory: memory)
     }
 
     /// Returns when the saved choices have no work left.
@@ -114,9 +117,19 @@ public final class ScanModel {
         }
     }
 
-    private var subtitle: String {
+    private func resourcePage(_ page: Page) -> ResourcePageContent {
+        var isChecking = false
+        if case .checking = stage { isChecking = true }
+        return ResourcePageContent(
+            page: page, run: lastRun, isChecking: isChecking, list: ignored, picked: navigation.picked, now: now(),
+            moodFollows: choices.current.moodFollowsMac)
+    }
+
+    private func subtitle(processor: ResourcePageContent, memory: ResourcePageContent) -> String {
         switch navigation.page {
         case .scan: scanSubtitle
+        case .processor: processor.subtitle
+        case .memory: memory.subtitle
         case .treat: "What the last checkup found."
         case .record where navigation.recordTab == .report:
             "This is the exact text. File, folder, project, tab and site names are never in it."
@@ -135,7 +148,8 @@ public final class ScanModel {
     }
 
     private func reloadSettings() {
-        let loaded = loadSettings(settings.diskSpace)
+        let loaded = loadSettings(
+            LastWorking(diskSpace: settings.diskSpace, processor: settings.processor, memory: settings.memory))
         settings = loaded.settings
         notices = loaded.problems.map(\.notice)
     }
@@ -157,6 +171,8 @@ public final class ScanModel {
         reloadSettings()
         loadSavedOnce()
         navigation.showsCheckList = false
+        // Process numbers are reused, so a panel must not outlive the list it was opened from.
+        navigation.picked = nil
         let checks = makeChecks(settings)
         let disabled = settings.disabledChecks
         // With nothing to check, the checking screen would claim a check that never happens.
@@ -209,6 +225,7 @@ public final class ScanModel {
 
     private func show(_ finished: CheckupRun) {
         lastRun = finished
+        navigation.picked = nil
         stage = .home
         ignored.dismissMessage()
     }

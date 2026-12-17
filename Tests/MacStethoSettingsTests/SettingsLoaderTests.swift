@@ -66,7 +66,7 @@ func invalidLimitsKeepTheLastWorkingOnes(limits: String) throws {
     let lastWorking = DiskSpaceLimits(gigabytes: Thresholds(needsAttention: 50, serious: 20))
     let text = #"{"version": 1, "disabledChecks": ["a"], "diskSpace": \#(limits)}"#
     try withFile(text) { file in
-        let loaded = SettingsLoader(file: file).load(lastWorking: lastWorking)
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(diskSpace: lastWorking))
         #expect(loaded.settings.diskSpace == lastWorking)
         #expect(loaded.settings.disabledChecks == ["a"])
         #expect(loaded.problems == [.invalidDiskLimits])
@@ -88,9 +88,63 @@ func oneBadValueDoesNotSpoilTheOthers(entry: String, key: String) throws {
     }
 }
 
+@Test func badLimitsFallBackAndAreReported() throws {
+    let processor = ProcessorLimits(highPercent: 80, samples: 6, spacingMilliseconds: 500, leftoverFloorPercent: 5)
+    let memory = MemoryLimits(
+        swapNeedsAttentionGigabytes: 3, swapSeriousGigabytes: 6, serverDays: 2, serverMemoryMegabytes: 300,
+        runtimes: ["made-up"])
+    let text = #"""
+        {"version": 1,
+         "diskSpace": {"percent": {"needsAttention": 15, "serious": 5}},
+         "processor": "fast",
+         "memory": {"swapNeedsAttentionGigabytes": 5, "swapSeriousGigabytes": 2, "serverDays": 1}}
+        """#
+    try withFile(text) { file in
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(processor: processor, memory: memory))
+        #expect(loaded.settings.processor == processor)
+        #expect(loaded.settings.memory == memory)
+        #expect(loaded.settings.diskSpace == DiskSpaceLimits(percent: Thresholds(needsAttention: 15, serious: 5)))
+        #expect(loaded.problems == [.invalidProcessorLimits, .invalidMemoryLimits])
+    }
+}
+
+@Test func aPartialBlockKeepsItsFieldsAndDefaultsTheRest() throws {
+    let text = #"{"version": 1, "processor": {"highPercent": 70}, "memory": {"serverDays": 3, "runtimes": ["deno"]}}"#
+    try withFile(text) { file in
+        let loaded = SettingsLoader(file: file).load()
+        let processor = ProcessorLimits(
+            highPercent: 70, samples: 5, spacingMilliseconds: 1000, leftoverFloorPercent: 10)
+        let memory = MemoryLimits(
+            swapNeedsAttentionGigabytes: 2, swapSeriousGigabytes: 4, serverDays: 3, serverMemoryMegabytes: 200,
+            runtimes: ["deno"])
+        #expect(loaded.settings.processor == processor)
+        #expect(loaded.settings.memory == memory)
+        #expect(loaded.problems.isEmpty)
+    }
+}
+
+@Test func oneBadFieldFallsBackAloneAndIsReported() throws {
+    let text = """
+        {"version": 1,
+         "processor": {"highPercent": 0, "samples": 7, "spacingMilliseconds": "slow"},
+         "memory": {"swapNeedsAttentionGigabytes": 0, "swapSeriousGigabytes": 8, "serverMemoryMegabytes": 500}}
+        """
+    try withFile(text) { file in
+        let loaded = SettingsLoader(file: file).load()
+        let processor = ProcessorLimits(
+            highPercent: 90, samples: 7, spacingMilliseconds: 1000, leftoverFloorPercent: 10)
+        let memory = MemoryLimits(
+            swapNeedsAttentionGigabytes: 2, swapSeriousGigabytes: 8, serverDays: 1, serverMemoryMegabytes: 500,
+            runtimes: MemoryLimits.default.runtimes)
+        #expect(loaded.settings.processor == processor)
+        #expect(loaded.settings.memory == memory)
+        #expect(loaded.problems == [.invalidProcessorLimits, .invalidMemoryLimits])
+    }
+}
+
 @Test func senselessLastWorkingLimitsFallBackToTheDefaults() throws {
     try withFile(#"{"version": 1, "diskSpace": {}}"#) { file in
-        let loaded = SettingsLoader(file: file).load(lastWorking: DiskSpaceLimits())
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(diskSpace: DiskSpaceLimits()))
         #expect(loaded.settings.diskSpace == .default)
     }
 }

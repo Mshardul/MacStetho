@@ -19,7 +19,7 @@ Priorities: **Must** and **Good** are for the first public release, **Low** may 
 | Checkup and findings | module structure; full checkup; explanation and risk level per finding; "could not check" | specialist checkups | scheduled checkup | |
 | Treatment and safety | preview; confirmation by risk level; Trash or delete; bulk choice without Risky; unrecognised never Safe; activity log | restore from Trash and cleanup history | administrator rights setting | |
 | Ignore list and limits | ignore a finding; add a file, folder or app; limits in a settings file; no cleanup if the list cannot be read | | | |
-| Privacy and settings | nothing about the user sent anywhere; encrypted history; list of internet uses with switches; folders the user adds | | | search the whole home folder |
+| Privacy and settings | nothing about the user sent anywhere; encrypted history; list of internet uses with switches; folders the user adds; local data kept private from other apps and AI tools, with cleaned-up exports in a separate folder\* | | | search the whole home folder |
 | Shareable report | approved fields only; preview and copy; app names by checkbox | | full report | |
 
 ### Blocked in Group A
@@ -30,6 +30,7 @@ An item is ready again when the task it waits on is built. The mood preference, 
 |---|---|---|
 | App names by checkbox in the report | Processor: app owning each helper (first check to collect app names) | B |
 | Encrypted history | History: history and trends; also a test of the signing certificate | B |
+| Local data kept private, exports in a separate folder | History: the first stored data; planned together with encrypted history | B |
 | Grey menu bar icon | Menu bar and alerts: menu bar item | B |
 | Scheduled checkup | Menu bar and alerts: background collector | B |
 | Specialist checkups | Processor and Memory: more than one check to choose from | B |
@@ -59,6 +60,16 @@ An item is ready again when the task it waits on is built. The mood preference, 
 | History | history and trends | | | |
 | Menu bar and alerts | menu bar item and panel; background collector | alerts as notifications | | own alert sound |
 | Other health checks | | graphics use; disk health; security health; backup status; crashing apps; permissions review | maintenance tasks | |
+
+### Blocked in Group B
+
+The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time only. An item is ready again when the task it waits on is built.
+
+| Item | Waits on | Group |
+|---|---|---|
+| Processor: use over time | History: history and trends | B |
+| Memory: swap trend; steady growth | History: history and trends | B |
+| Processor and Memory: quit and force quit | the treatment flow, with its confirmation by risk level | C |
 
 ## Group C: Disk and apps
 

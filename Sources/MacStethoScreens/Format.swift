@@ -22,6 +22,53 @@ public enum Format {
         whole((Double(bytes) / bytesPerMemoryGigabyte).rounded())
     }
 
+    /// Memory bytes as whole GB of 1,073,741,824 bytes. Rounding down, less than one is not said as none.
+    static func memoryGigabytes(_ bytes: Double, _ rule: FloatingPointRoundingRule) -> String {
+        let amount = (bytes / bytesPerMemoryGigabyte).rounded(rule)
+        return rule == .down && amount < 1 ? "Less than 1" : whole(amount)
+    }
+
+    /// Memory bytes in GB with one decimal, as "1.8". Under 100 MB it is said in MB, so it is never "0.0".
+    static func memoryAmount(_ bytes: Double) -> String {
+        let megabytes = bytes / 1_048_576
+        if megabytes < 100 { return "\(whole(megabytes.rounded())) MB" }
+        return "\(String(format: "%.1f", bytes / bytesPerMemoryGigabyte)) GB"
+    }
+
+    /// Memory in use of the installed memory, as "6.3 of 8 GB used".
+    static func memoryUsed(used: Double, total: Double) -> String {
+        let amount = String(format: "%.1f", used / bytesPerMemoryGigabyte)
+        return "\(amount) of \(whole((total / bytesPerMemoryGigabyte).rounded())) GB used"
+    }
+
+    /// How long a process has run, as "3 days", "1 day" or "less than a day".
+    static func days(seconds: Double) -> String {
+        let count = Int(max(seconds, 0) / 86_400)
+        return count < 1 ? "less than a day" : count == 1 ? "1 day" : "\(count) days"
+    }
+
+    /// The numbers of a finding on the Treat page, as short words. Empty when there is nothing to say.
+    static func summary(of metrics: [Metric]) -> String {
+        if let share = metrics.first(where: { $0.name == "processorPercent" }) {
+            return "\(percent(share.value)) of one core"
+        }
+        if let swap = metrics.first(where: { $0.name == "swapUsedBytes" }) {
+            return "\(memoryAmount(swap.value)) moved to disk"
+        }
+        if let held = metrics.first(where: { $0.name == "memoryBytes" }) {
+            return "\(memoryAmount(held.value)) held"
+        }
+        if let pressure = metrics.first(where: { $0.name == "pressureLevel" }), pressure.value >= 1 {
+            return pressure.value >= 2 ? "Memory is very tight" : "Memory is getting tight"
+        }
+        return ""
+    }
+
+    /// A percent as a whole number with its sign.
+    static func percent(_ value: Double) -> String {
+        "\(whole(value.rounded()))%"
+    }
+
     /// A date written the same way on every Mac.
     static func date(_ date: Date, _ pattern: String, in timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()

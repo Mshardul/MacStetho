@@ -20,7 +20,7 @@ public enum Risk: String, Codable, Sendable {
 
 /// What a metric's value counts.
 public enum MetricUnit: String, Codable, Sendable {
-    case bytes, percent
+    case bytes, percent, count
 }
 
 /// One number behind a finding.
@@ -114,6 +114,8 @@ public struct CheckResult: Codable, Equatable, Sendable {
     public let readings: [Metric]
     /// What the check puts in the shareable report. Never written out or read back.
     public private(set) var report: [ReportLine] = []
+    /// The list the check's page is built from. Never written out or read back.
+    public private(set) var details: ResourceDetails?
 
     private enum CodingKeys: String, CodingKey {
         case checkID, area, outcome, readings
@@ -121,13 +123,15 @@ public struct CheckResult: Codable, Equatable, Sendable {
 
     /// The result of one check.
     public init(
-        checkID: String, area: Area, outcome: CheckOutcome, readings: [Metric] = [], report: [ReportLine] = []
+        checkID: String, area: Area, outcome: CheckOutcome, readings: [Metric] = [], report: [ReportLine] = [],
+        details: ResourceDetails? = nil
     ) {
         self.checkID = checkID
         self.area = area
         self.outcome = outcome
         self.readings = readings
         self.report = report
+        self.details = details
     }
 }
 

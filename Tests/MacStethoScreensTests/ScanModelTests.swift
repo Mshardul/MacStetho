@@ -119,7 +119,7 @@ private func diskState(_ phase: Phase) -> PartState? {
 }
 
 private final class Asked: Sendable {
-    let limits = Mutex<[DiskSpaceLimits]>([])
+    let limits = Mutex<[LastWorking]>([])
 }
 
 @MainActor @Test func theLastWorkingLimitsArePassedBack() async {
@@ -135,13 +135,21 @@ private final class Asked: Sendable {
     await model.open()
     model.send(.start)
     await model.waitForCheck()
-    #expect(asked.limits.withLock { $0 } == [.default, custom])
+    #expect(asked.limits.withLock { $0.map(\.diskSpace) } == [.default, custom])
 }
 
 private let problems: [(SettingsProblem, String)] = [
     (.unreadableFile, "Your settings file could not be read. The usual limits are in use."),
     (.unsupportedVersion(2), "Your settings file is in a format I do not know. The usual limits are in use."),
     (.invalidDiskLimits, "The disk limits in your settings file do not make sense. The last working ones are in use."),
+    (
+        .invalidProcessorLimits,
+        "A processor limit in your settings file does not make sense. I used a working one instead."
+    ),
+    (
+        .invalidMemoryLimits,
+        "A memory limit in your settings file does not make sense. I used a working one instead."
+    ),
     (.invalidValue("folders"), "“folders” in your settings file is not valid, so I ignored it."),
 ]
 
@@ -164,9 +172,9 @@ func settingsProblemsBecomeNotices(problem: SettingsProblem, text: String) async
 
 @MainActor @Test func otherPagesShowTheirName() {
     let model = makeModel()
-    model.send(.select(.processor))
-    #expect(model.content().page == .processor)
-    #expect(model.content().title == "Processor")
+    model.send(.select(.battery))
+    #expect(model.content().page == .battery)
+    #expect(model.content().title == "Battery")
     #expect(model.content().subtitle.isEmpty)
 }
 

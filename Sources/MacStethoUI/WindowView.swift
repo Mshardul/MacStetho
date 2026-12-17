@@ -58,16 +58,36 @@ public struct WindowView: View {
         .frame(height: 92, alignment: .top)
     }
 
+    /// How far the checkup is, if one is running.
+    private var progress: Double? {
+        if case .checking(let progress) = content.phase { progress } else { nil }
+    }
+
     @ViewBuilder private var headerButton: some View {
         if content.page == .scan {
             switch content.phase {
             case .welcome:
                 EmptyView()
             case .checking:
-                Button("Stop") { send(.stop) }.buttonStyle(StethoButtonStyle(isFilled: false))
+                stopButton
             case .home:
                 Button("Check again") { send(.start) }.buttonStyle(StethoButtonStyle(isFilled: false))
             }
+        } else if [.processor, .memory].contains(content.page), progress != nil {
+            stopButton
+        }
+    }
+
+    private var stopButton: some View {
+        Button("Stop") { send(.stop) }.buttonStyle(StethoButtonStyle(isFilled: false))
+    }
+
+    /// The Processor or Memory page, or the checkup's progress while one runs.
+    @ViewBuilder private func resourcePage(_ page: ResourcePageContent) -> some View {
+        if let progress {
+            CheckingView(progress: progress)
+        } else {
+            ResourcePageView(content: page, send: send)
         }
     }
 
@@ -75,6 +95,8 @@ public struct WindowView: View {
         switch content.page {
         case .scan: scanPage
         case .treat: TreatView(treat: content.treat, send: send)
+        case .processor: resourcePage(content.processor)
+        case .memory: resourcePage(content.memory)
         case .record: RecordView(tab: content.recordTab, report: content.report, send: send)
         case .settings:
             SettingsView(tab: content.settingsTab, general: content.general, ignored: content.ignored, send: send)

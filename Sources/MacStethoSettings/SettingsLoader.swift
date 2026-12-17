@@ -4,6 +4,10 @@ import Foundation
 public struct AppSettings: Equatable, Sendable {
     /// Limits of the disk space check.
     public var diskSpace: DiskSpaceLimits
+    /// Limits of the processor check.
+    public var processor: ProcessorLimits
+    /// Limits of the memory check.
+    public var memory: MemoryLimits
     /// Checks that do not run, by id.
     public var disabledChecks: Set<String>
     /// Folders each check searches, by check id.
@@ -12,10 +16,14 @@ public struct AppSettings: Equatable, Sendable {
     /// Settings from their parts.
     public init(
         diskSpace: DiskSpaceLimits = .default,
+        processor: ProcessorLimits = .default,
+        memory: MemoryLimits = .default,
         disabledChecks: Set<String> = [],
         folders: [String: [String]] = [:]
     ) {
         self.diskSpace = diskSpace
+        self.processor = processor
+        self.memory = memory
         self.disabledChecks = disabledChecks
         self.folders = folders
     }
@@ -32,6 +40,10 @@ public enum SettingsProblem: Equatable, Sendable {
     case unsupportedVersion(Int)
     /// The disk limits in the file make no sense.
     case invalidDiskLimits
+    /// The processor limits in the file make no sense.
+    case invalidProcessorLimits
+    /// The memory limits in the file make no sense.
+    case invalidMemoryLimits
     /// Another setting in the file, named by its key, is of the wrong kind.
     case invalidValue(String)
 }
@@ -67,8 +79,8 @@ public struct SettingsLoader: Sendable {
         URL.applicationSupportDirectory.appending(path: "MacStetho/settings.json")
     }
 
-    /// Loads the settings. `lastWorking` replaces disk limits that make no sense.
-    public func load(lastWorking: DiskSpaceLimits = .default) -> LoadedSettings {
+    /// Loads the settings. `lastWorking` replaces limits that make no sense.
+    public func load(lastWorking: LastWorking = .default) -> LoadedSettings {
         do {
             let data = try contents()
             let found = try JSONDecoder().decode(Header.self, from: data).version
@@ -94,16 +106,17 @@ public struct SettingsLoader: Sendable {
         return try Data(contentsOf: target)
     }
 
-    private func apply(_ changes: Changes, lastWorking: DiskSpaceLimits) -> LoadedSettings {
+    private func apply(_ changes: Changes, lastWorking: LastWorking) -> LoadedSettings {
         var settings = AppSettings()
         var problems: [SettingsProblem] = []
-        if let entry = changes.diskSpace {
-            if let limits = entry.value, limits.isValid {
-                settings.diskSpace = limits
-            } else {
-                settings.diskSpace = lastWorking.isValid ? lastWorking : .default
-                problems.append(.invalidDiskLimits)
-            }
+        if let limits = checked(changes.diskSpace, lastWorking.diskSpace, .invalidDiskLimits, &problems) {
+            settings.diskSpace = limits
+        }
+        if let limits = resolved(changes.processor, lastWorking.processor, .invalidProcessorLimits, &problems) {
+            settings.processor = limits
+        }
+        if let limits = resolved(changes.memory, lastWorking.memory, .invalidMemoryLimits, &problems) {
+            settings.memory = limits
         }
         if let entry = changes.disabledChecks {
             settings.disabledChecks = entry.value ?? []
@@ -116,22 +129,42 @@ public struct SettingsLoader: Sendable {
         return LoadedSettings(settings: settings, problems: problems)
     }
 
+    /// The limits in the file if they make sense, otherwise the last working ones, or the defaults if those
+    /// make no sense either, and the problem is noted. Nothing when the file has no such entry.
+    private func checked<Limits: CheckedLimits>(
+        _ entry: Entry<Limits>?, _ lastWorking: Limits, _ problem: SettingsProblem, _ problems: inout [SettingsProblem]
+    ) -> Limits? {
+        guard let entry else { return nil }
+        if let limits = entry.value, limits.isValid { return limits }
+        problems.append(problem)
+        return lastWorking.isValid ? lastWorking : Limits.standard
+    }
+
+    /// A block of limits where each field stands alone: a wrong or missing field takes its default. A block that is
+    /// not an object, or still makes no sense, takes the last working limits. Nothing when the file has no such block.
+    private func resolved<Fields: LimitFields>(
+        _ entry: Entry<Fields>?, _ lastWorking: Fields.Limits, _ problem: SettingsProblem,
+        _ problems: inout [SettingsProblem]
+    ) -> Fields.Limits? {
+        guard let entry else { return nil }
+        guard let fields = entry.value else {
+            problems.append(problem)
+            return lastWorking.isValid ? lastWorking : .standard
+        }
+        let result = fields.resolve(lastWorking: lastWorking)
+        if result.hadWrongField { problems.append(problem) }
+        return result.limits
+    }
+
     private struct Header: Decodable {
         let version: Int
     }
 
     private struct Changes: Decodable {
         let diskSpace: Entry<DiskSpaceLimits>?
+        let processor: Entry<ProcessorFields>?
+        let memory: Entry<MemoryFields>?
         let disabledChecks: Entry<Set<String>>?
         let folders: Entry<[String: [String]]>?
-    }
-
-    /// A setting that may be of the wrong kind without spoiling the rest of the file.
-    private struct Entry<Value: Decodable>: Decodable {
-        let value: Value?
-
-        init(from decoder: any Decoder) {
-            value = try? Value(from: decoder)
-        }
     }
 }

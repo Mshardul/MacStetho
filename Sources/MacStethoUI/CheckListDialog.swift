@@ -19,7 +19,7 @@ struct CheckListDialog: View {
                 DoctorView(mood: .content, size: 76)
                 Text("What gets checked").type(.display, 21, 700).foregroundStyle(Theme.Palette.textBright)
             }
-            Text("This version checks one thing: free space on the startup disk.")
+            Text("This version checks three things: free space on the startup disk, processor use and memory.")
                 .type(.body, 14)
                 .foregroundStyle(Theme.Palette.textMute)
             Button("Close", action: close)

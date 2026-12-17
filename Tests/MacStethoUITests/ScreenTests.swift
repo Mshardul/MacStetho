@@ -18,7 +18,7 @@ private func home(_ outcome: CheckOutcome, free: Double, disabled: Bool = false)
     ]
     let result = CheckResult(checkID: "diskSpace", area: .disk, outcome: outcome, readings: readings)
     let results = CheckupResults(results: disabled ? [] : [result])
-    return .home(HomeContent(results: results, diskDisabled: disabled))
+    return .home(HomeContent(results: results, disabled: disabled ? ["diskSpace"] : []))
 }
 
 private func found(_ level: Level) -> CheckOutcome {
@@ -39,8 +39,57 @@ private func screens() -> [(String, ScreenContent)] {
         ("home-not-read", screen(home(.couldNotCheck(.failed), free: 0))),
         ("home-switched-off", screen(home(.checked([]), free: 0, disabled: true))),
         ("home-notice", screen(fine, notices: ["Your settings file could not be read."])),
-        ("not-built", screen(.welcome, page: .processor)),
+        ("not-built", screen(.welcome, page: .battery)),
     ]
+}
+
+private typealias Resource = ResourcePageContent
+
+private func resource(
+    _ name: String, _ state: Resource.State, rows: [Resource.Row] = [], detail: Resource.Detail? = nil,
+    selected: String? = nil
+) -> Resource {
+    Resource(
+        state: state, title: "Made up", subtitle: "Made up.", rows: rows,
+        advice: Resource.Advice(title: "Made up \(name)", text: "Made up text.\nMade up second paragraph."),
+        detail: detail, selected: selected)
+}
+
+private func resourceScreens() -> [(String, ScreenContent)] {
+    let rows = [
+        Resource.Row(id: "a", name: "Made Up Helper", note: "Made Up App", value: "99%", fraction: 0.99, tone: .bad),
+        Resource.Row(id: "b", name: "Made Up Daemon", note: "", value: "30%", fraction: 0.3, tone: .warning),
+        Resource.Row(
+            id: "c", name: "Made Up Ignored", note: "Made Up App", value: "4%", fraction: 0.04, isIgnored: true),
+    ]
+    let detail = Resource.Detail(
+        title: "Made Up Helper", tag: "Stuck", tagTone: .warning, why: "Made up why.", note: "Made up note.",
+        facts: [Resource.Fact(label: "Belongs to", value: "Made Up App"), Resource.Fact(label: "Now", value: "99%")],
+        isSystem: false)
+    let states: [(String, Resource?)] = [
+        ("not-checked", nil), ("checking", resource("checking", .checking)),
+        ("switched-off", resource("switched off", .switchedOff)),
+        ("not-read", resource("not read", .couldNotCheck(.failed))),
+        ("no-permission", resource("no permission", .couldNotCheck(.permissionDenied))),
+        ("calm", resource("calm", .ready(calm: true), rows: rows)),
+        ("busy", resource("busy", .ready(calm: false), rows: rows)),
+        ("picked", resource("picked", .ready(calm: false), rows: rows, detail: detail, selected: "a")),
+    ]
+    return states.flatMap { name, content in
+        [
+            ("processor-\(name)", resourcePage(.processor, content)),
+            ("memory-\(name)", resourcePage(.memory, content)),
+        ]
+    }
+}
+
+private func resourcePage(_ page: Page, _ content: Resource?) -> ScreenContent {
+    let shown = content ?? .notChecked(page)
+    let phase = shown.state == .checking ? Phase.checking(progress: 0.5) : .welcome
+    return ScreenContent(
+        page: page, phase: phase, subtitle: "Made up.", chip: "Apple M1", notices: [], showsCheckList: false,
+        processor: page == .processor ? shown : .notChecked(.processor),
+        memory: page == .memory ? shown : .notChecked(.memory))
 }
 
 private let item = TreatItem(
@@ -92,7 +141,7 @@ private func pageScreens() -> [(String, ScreenContent)] {
 }
 
 @MainActor @Test func everyScreenDraws() throws {
-    let all = screens() + treatScreens() + pageScreens()
+    let all = screens() + treatScreens() + pageScreens() + resourceScreens()
     let images = try all.map { try render(WindowView(content: $0.1) { _ in }, name: $0.0) }
     #expect(Set(images).count == all.count)
 }

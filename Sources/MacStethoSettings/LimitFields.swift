@@ -1,0 +1,109 @@
+/// A setting that may be of the wrong kind without spoiling the rest of the file.
+struct Entry<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: any Decoder) {
+        value = try? Value(from: decoder)
+    }
+}
+
+/// A block of limits in the file where any field may be missing or wrong on its own.
+protocol LimitFields: Decodable {
+    associatedtype Limits: CheckedLimits
+
+    /// The limits with each missing or wrong field replaced by its default, and whether any field was wrong.
+    /// If the result still makes no sense, the last working limits and `true`.
+    func resolve(lastWorking: Limits) -> (limits: Limits, hadWrongField: Bool)
+}
+
+/// Limits that can say whether they make sense.
+protocol CheckedLimits: Decodable {
+    var isValid: Bool { get }
+    static var standard: Self { get }
+}
+
+extension DiskSpaceLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
+extension ProcessorLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
+extension MemoryLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
+/// Reads fields one at a time, noting when one is present but unusable.
+private struct FieldReader {
+    private(set) var hadWrongField = false
+
+    mutating func read<Value>(_ entry: Entry<Value>?, _ fallback: Value, isValid: (Value) -> Bool) -> Value {
+        guard let entry else { return fallback }
+        if let value = entry.value, isValid(value) { return value }
+        hadWrongField = true
+        return fallback
+    }
+
+    mutating func reject() {
+        hadWrongField = true
+    }
+}
+
+private func finish<Limits: CheckedLimits>(
+    _ limits: Limits, _ reader: FieldReader, lastWorking: Limits
+) -> (limits: Limits, hadWrongField: Bool) {
+    guard limits.isValid else { return (lastWorking.isValid ? lastWorking : .standard, true) }
+    return (limits, reader.hadWrongField)
+}
+
+/// The processor block as written in the file.
+struct ProcessorFields: LimitFields {
+    let highPercent: Entry<Double>?
+    let samples: Entry<Int>?
+    let spacingMilliseconds: Entry<Int>?
+    let leftoverFloorPercent: Entry<Double>?
+
+    func resolve(lastWorking: ProcessorLimits) -> (limits: ProcessorLimits, hadWrongField: Bool) {
+        let standard = ProcessorLimits.default
+        var reader = FieldReader()
+        let high = reader.read(highPercent, standard.highPercent) { (1...100).contains($0) }
+        let count = reader.read(samples, standard.samples) { (3...20).contains($0) }
+        let spacing = reader.read(spacingMilliseconds, standard.spacingMilliseconds) { (100...10_000).contains($0) }
+        var floor = reader.read(leftoverFloorPercent, standard.leftoverFloorPercent) { $0 >= 1 }
+        if floor > high {
+            floor = standard.leftoverFloorPercent
+            reader.reject()
+        }
+        let limits = ProcessorLimits(
+            highPercent: high, samples: count, spacingMilliseconds: spacing, leftoverFloorPercent: floor)
+        return finish(limits, reader, lastWorking: lastWorking)
+    }
+}
+
+/// The memory block as written in the file.
+struct MemoryFields: LimitFields {
+    let swapNeedsAttentionGigabytes: Entry<Double>?
+    let swapSeriousGigabytes: Entry<Double>?
+    let serverDays: Entry<Double>?
+    let serverMemoryMegabytes: Entry<Double>?
+    let runtimes: Entry<[String]>?
+
+    func resolve(lastWorking: MemoryLimits) -> (limits: MemoryLimits, hadWrongField: Bool) {
+        let standard = MemoryLimits.default
+        var reader = FieldReader()
+        let attention = reader.read(swapNeedsAttentionGigabytes, standard.swapNeedsAttentionGigabytes) { $0 > 0 }
+        var serious = reader.read(swapSeriousGigabytes, standard.swapSeriousGigabytes) { $0 > 0 }
+        if serious <= attention {
+            serious = standard.swapSeriousGigabytes
+            reader.reject()
+        }
+        let limits = MemoryLimits(
+            swapNeedsAttentionGigabytes: attention,
+            swapSeriousGigabytes: serious,
+            serverDays: reader.read(serverDays, standard.serverDays) { $0 > 0 },
+            serverMemoryMegabytes: reader.read(serverMemoryMegabytes, standard.serverMemoryMegabytes) { $0 > 0 },
+            runtimes: reader.read(runtimes, standard.runtimes) { !$0.isEmpty })
+        return finish(limits, reader, lastWorking: lastWorking)
+    }
+}

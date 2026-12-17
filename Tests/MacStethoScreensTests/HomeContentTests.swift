@@ -55,7 +55,7 @@ private let rows = [
 
 @Test(arguments: rows)
 func diskOutcomeDecidesHome(row: Row) {
-    let home = HomeContent(results: row.input, diskDisabled: false)
+    let home = HomeContent(results: row.input)
     #expect(home.parts.map(\.area) == [.processor, .memory, .disk, .battery])
     #expect(home.parts[2].state == row.state)
     #expect(home.parts[2].value == row.value)
@@ -72,8 +72,7 @@ private let ignored: [(Level, String)] = [
 @Test(arguments: ignored)
 func anIgnoredWarningIsNotCalledHealthy(level: Level, headline: String) {
     let free = level == .serious ? 9e9 : 25e9
-    let home = HomeContent(
-        results: results(free: free, level: level), diskDisabled: false, hidden: ["diskSpace.startupDisk"])
+    let home = HomeContent(results: results(free: free, level: level), hidden: ["diskSpace.startupDisk"])
     #expect(home.parts[2].state == .ignored)
     #expect(home.parts[2].value == Format.diskSpace(freeBytes: free, totalBytes: 256e9))
     #expect(home.title == "Disk warning ignored")
@@ -82,16 +81,60 @@ func anIgnoredWarningIsNotCalledHealthy(level: Level, headline: String) {
 }
 
 @Test func onlyARefusedPermissionOffersAccess() {
-    #expect(HomeContent(results: results(reason: .permissionDenied), diskDisabled: false).parts[2].offersAccess)
-    #expect(!HomeContent(results: results(reason: .failed), diskDisabled: false).parts[2].offersAccess)
+    #expect(HomeContent(results: results(reason: .permissionDenied)).parts[2].offersAccess)
+    #expect(!HomeContent(results: results(reason: .failed)).parts[2].offersAccess)
 }
 
 @Test func switchedOffSaysNothingWasChecked() {
-    let home = HomeContent(results: CheckupResults(results: []), diskDisabled: true)
+    let home = HomeContent(results: CheckupResults(results: []), disabled: ["diskSpace"])
     #expect(home.parts[2].state == .switchedOff)
     #expect(home.title == "Nothing was checked")
     #expect(home.speech.body == "The disk check is switched off in your settings file.")
     #expect(home.mood == .content)
+}
+
+private func resourceResult(
+    _ id: String, _ area: Area, level: Level? = nil, readings: [Metric] = []
+) -> CheckResult {
+    let found = level.map { [Finding(id: "\(id).x", area: area, level: $0, title: "x", explanation: "x")] } ?? []
+    return CheckResult(checkID: id, area: area, outcome: .checked(found), readings: readings)
+}
+
+@Test func homeShowsProcessorAndMemory() {
+    let memory = [
+        Metric(name: "usedBytes", value: 6.3 * 1_073_741_824, unit: .bytes),
+        Metric(name: "totalBytes", value: 8 * 1_073_741_824, unit: .bytes),
+    ]
+    let all =
+        [
+            resourceResult(
+                "processor", .processor, level: .serious,
+                readings: [Metric(name: "wholeMacPercent", value: 23, unit: .percent)]),
+            resourceResult("memory", .memory, readings: memory),
+        ] + results().results
+    let home = HomeContent(results: CheckupResults(results: all))
+    #expect(home.parts.map(\.state) == [.critical, .healthy, .healthy, .notBuilt])
+    #expect(home.parts[0].value == "23% in use")
+    #expect(home.parts[1].value == "6.3 of 8 GB used")
+    #expect(home.title == "Your processor needs care")
+    #expect(home.speech.headline == "A left-over helper is stuck on your processor.")
+    #expect(home.mood == .worried)
+
+    let healthy = [resourceResult("processor", .processor), resourceResult("memory", .memory)] + results().results
+    let fine = HomeContent(results: CheckupResults(results: healthy))
+    #expect(fine.title == "Your Mac is in good health")
+    #expect(fine.speech.body == "I checked your processor, memory and disk.")
+
+    let ignored = HomeContent(results: CheckupResults(results: all), hidden: ["processor.x"])
+    #expect(ignored.parts[0].state == .ignored)
+    #expect(ignored.title == "Processor warning ignored")
+}
+
+@Test func aSwitchedOffCheckIsNotCalledMissing() {
+    let home = HomeContent(results: CheckupResults(results: []), disabled: ["diskSpace", "processor"])
+    #expect(home.parts.map(\.state) == [.switchedOff, .notBuilt, .switchedOff, .notBuilt])
+    #expect(home.title == "Nothing was checked")
+    #expect(home.speech.body == "The checks are switched off in your settings file.")
 }
 
 private let moods: [([PartState], Mood)] = [

@@ -8,8 +8,8 @@ struct TreatView: View {
 
     var body: some View {
         Group {
-            if let empty = treat.empty {
-                TreatEmptyView(empty: empty, send: send)
+            if let empty = treat.empty, let words = treat.emptyWords {
+                TreatEmptyView(empty: empty, words: words, send: send)
             } else {
                 HStack(alignment: .top, spacing: Theme.Space.xlarge) {
                     Scrolling { list }.frame(maxWidth: .infinity)
@@ -61,7 +61,9 @@ struct TreatView: View {
         VStack(alignment: .leading, spacing: Theme.Space.medium) {
             Text(item.title).type(.display, 17, 700).foregroundStyle(Theme.Palette.textBright)
             Text(item.explanation).type(.body, 14).foregroundStyle(Theme.Palette.textMute)
-            Text(item.summary).type(.body, 14, 600).foregroundStyle(Theme.Palette.text)
+            if !item.summary.isEmpty {
+                Text(item.summary).type(.body, 14, 600).foregroundStyle(Theme.Palette.text)
+            }
             Button("Ignore this") { send(.ignore(item.id)) }
                 .buttonStyle(StethoButtonStyle(isFilled: false))
                 .disabled(!treat.canIgnore)
@@ -75,6 +77,7 @@ struct TreatView: View {
 /// Why the Treat page has nothing to list.
 private struct TreatEmptyView: View {
     let empty: TreatContent.Empty
+    let words: (title: String, text: String)
     let send: (Command) -> Void
 
     var body: some View {
@@ -87,16 +90,6 @@ private struct TreatEmptyView: View {
             case .couldNotCheck, .switchedOff, .nothingFound:
                 EmptyView()
             }
-        }
-    }
-
-    private var words: (title: String, text: String) {
-        switch empty {
-        case .notChecked: ("Nothing checked yet", "Run a checkup first.")
-        case .couldNotCheck: ("I could not check your disk", "Try again from Scan.")
-        case .switchedOff: ("Every check is switched off", "Switch one on in your settings file.")
-        case .nothingFound: ("Nothing to treat", "I checked only your disk, and found nothing to treat.")
-        case .allIgnored: ("Everything I found is ignored", "")
         }
     }
 }

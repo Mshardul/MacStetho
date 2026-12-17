@@ -12,6 +12,13 @@ let package = Package(
         .target(name: "DiskSpaceCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
         .testTarget(
             name: "DiskSpaceCheckTests", dependencies: ["DiskSpaceCheck", "MacStethoCore", "MacStethoSettings"]),
+        .target(name: "ProcessorCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
+        .testTarget(
+            name: "ProcessorCheckTests",
+            dependencies: ["ProcessorCheck", "MacStethoCore", "MacStethoSettings", "MacStethoEngine"]),
+        .target(name: "MemoryCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
+        .testTarget(
+            name: "MemoryCheckTests", dependencies: ["MemoryCheck", "MacStethoCore", "MacStethoSettings"]),
         .target(name: "MacStethoEngine", dependencies: ["MacStethoCore"]),
         .testTarget(name: "MacStethoEngineTests", dependencies: ["MacStethoEngine", "MacStethoCore"]),
         .target(name: "MacStethoSystem", dependencies: ["MacStethoCore"]),
@@ -25,6 +32,7 @@ let package = Package(
             name: "MacStethoApp",
             dependencies: [
                 "DiskSpaceCheck", "MacStethoScreens", "MacStethoSettings", "MacStethoSystem", "MacStethoUI",
+                "ProcessorCheck", "MemoryCheck",
             ]),
     ]
 )

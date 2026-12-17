@@ -12,6 +12,14 @@ MS.usage = (rows, active = '') =>
 MS.facts = (facts) =>
   `<div class="card facts">${facts.map((f) => `<span><span class="u-mute">${f.label}</span> <b class="${f.tone ? `u-${f.tone}` : ''}">${f.value}</b></span>`).join('')}</div>`;
 
+/* Stands in for the history chart while there is no history: one card, no graph. */
+MS.trendsNote = () =>
+  '<div class="card trends-note"><b>Trends need a few days of notes.</b><span class="u-mute">Until then I show what is happening now.</span></div>';
+
+/* One process picked, point in time only, no actions. f: { title, tag, tone, why, note, items } */
+MS.processDetail = (f) =>
+  `<aside class="card detail"><h2>${f.title}</h2>${f.tag ? `<div class="u-mt-2"><span class="tag u-${f.tone || 'unknown'}">${f.tag}</span></div>` : ''}<p class="u-mute">${f.why}</p>${f.note ? `<p>${f.note}</p>` : ''}${MS.lines(f.items)}</aside>`;
+
 /* tiles: { label, value, note, tone } */
 MS.tiles = (tiles) =>
   `<div class="tiles">${tiles.map((t) => `<div class="card tile"><span class="u-mute u-small">${t.label}</span><b class="${t.tone ? `u-${t.tone}` : ''}">${t.value}</b><span class="u-mute u-small">${t.note}</span></div>`).join('')}</div>`;

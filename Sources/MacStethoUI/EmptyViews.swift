@@ -60,7 +60,9 @@ struct CheckingView: View {
     let progress: Double
 
     var body: some View {
-        EmptyPage(title: "Listening to your disk", text: "Checking free space.") {
+        EmptyPage(
+            title: "Listening to your Mac", text: "Checking disk space, processor use and memory."
+        ) {
             ProgressBar(progress: progress)
         }
     }

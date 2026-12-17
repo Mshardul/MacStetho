@@ -4,6 +4,8 @@ import MacStethoScreens
 import MacStethoSettings
 import MacStethoSystem
 import MacStethoUI
+import MemoryCheck
+import ProcessorCheck
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -70,7 +72,13 @@ struct MacStethoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = ScanModel(
         settings: { SettingsLoader(file: SettingsLoader.defaultFile).load(lastWorking: $0) },
-        checks: { [DiskSpaceCheck(reader: SystemDiskSpaceReader(), limits: $0.diskSpace)] },
+        checks: {
+            [
+                DiskSpaceCheck(reader: SystemDiskSpaceReader(), limits: $0.diskSpace),
+                ProcessorCheck(reader: SystemProcessSampler(), limits: $0.processor),
+                MemoryCheck(reader: SystemMemoryReader(), limits: $0.memory),
+            ]
+        },
         machine: SystemMachineReader(),
         ignored: IgnoreStore(file: IgnoreStore.defaultFile),
         preferences: PreferenceStore(file: PreferenceStore.defaultFile))

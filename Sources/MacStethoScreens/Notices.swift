@@ -10,6 +10,10 @@ extension SettingsProblem {
             "Your settings file is in a format I do not know. The usual limits are in use."
         case .invalidDiskLimits:
             "The disk limits in your settings file do not make sense. The last working ones are in use."
+        case .invalidProcessorLimits:
+            "A processor limit in your settings file does not make sense. I used a working one instead."
+        case .invalidMemoryLimits:
+            "A memory limit in your settings file does not make sense. I used a working one instead."
         case .invalidValue(let key):
             "“\(key)” in your settings file is not valid, so I ignored it."
         }

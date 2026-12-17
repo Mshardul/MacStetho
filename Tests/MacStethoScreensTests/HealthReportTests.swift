@@ -6,7 +6,7 @@ import Testing
 private struct ReportCheck: Check {
     var id = "diskSpace"
     var area = Area.disk
-    let name: StaticString = "disk space"
+    var name: StaticString = "disk space"
 
     func collect() async throws -> Int { 0 }
 
@@ -60,6 +60,47 @@ private func line(_ label: String, in text: String) -> String? {
             results: CheckupResults(results: [result]), checks: [ReportCheck(id: "Zebra")],
             disabled: ["Zebra folder"], checkedAt: nil, machine: nil, ignored: 0))
     #expect(!text.contains("Zebra"))
+}
+
+private let chromeName = "Google Chrome Helper (Renderer)"
+
+private func processorResult() -> CheckResult {
+    let name = chromeName
+    let row = ResourceRow(
+        id: "1", name: name, ownerName: "Google Chrome", ownerIsRunning: true, isSystem: false, percent: 97,
+        averagePercentSinceStart: nil, bytes: nil, runningSeconds: 60, port: nil, findingID: "processor.stuck.\(name)")
+    let finding = Finding(
+        id: "processor.stuck.\(name)", area: .processor, level: .needsAttention, title: name, explanation: name)
+    return CheckResult(
+        checkID: "processor", area: .processor, outcome: .checked([finding]),
+        report: [
+            ReportLine(
+                label: "Processor",
+                parts: [.words("busiest process"), .percent(97), .words("and"), .count(1), .words("stuck")])
+        ],
+        details: ResourceDetails(rows: [row], takenAt: Date(timeIntervalSince1970: 0)))
+}
+
+@Test func reportListsTheNewAreasWithoutNames() {
+    let processor = processorResult()
+    let memory = CheckResult(
+        checkID: "memory", area: .memory, outcome: .checked([]),
+        report: [
+            ReportLine(
+                label: "Memory",
+                parts: [.memoryGigabytes(6.3 * 1_073_741_824, .toNearestOrEven), .words("GB used")])
+        ])
+    let text = HealthReport.text(
+        HealthReport.Input(
+            results: CheckupResults(results: [processor, memory]),
+            checks: [
+                ReportCheck(id: "processor", area: .processor, name: "processor"),
+                ReportCheck(id: "memory", area: .memory, name: "memory"),
+            ], disabled: [], checkedAt: nil, machine: nil, ignored: 0))
+    #expect(line("Processor", in: text) == "Processor    busiest process 97% and 1 stuck")
+    #expect(line("Memory", in: text) == "Memory       6 GB used")
+    #expect(line("Not checked", in: text) == "Not checked  disk, battery, network, apps, startup (not built yet)")
+    #expect(!text.contains("Chrome"))
 }
 
 private let reasons: [(CouldNotCheckReason, String)] = [

@@ -23,11 +23,16 @@ struct CheckupRun: Sendable {
         return nil
     }
 
+    /// The result of the check with this id, if it ran.
+    func result(for checkID: String) -> CheckResult? {
+        results.results.first { $0.checkID == checkID }
+    }
+
     @MainActor
     func home(_ list: IgnoreList) -> HomeContent {
         HomeContent(
-            results: results, diskDisabled: disabled.contains("diskSpace"),
-            hidden: Set(findings.filter(list.hides).map(\.id)))
+            results: results,
+            hidden: Set(findings.filter(list.hides).map(\.id)), disabled: disabled)
     }
 
     @MainActor

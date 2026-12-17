@@ -1,7 +1,7 @@
 import MacStethoCore
 
 /// What the disk check's result means for the home screen.
-struct DiskReport {
+struct DiskReport: AreaSummary {
     private static let alone = "It is the only thing I can check so far."
     private static let unchecked = "I could not check your disk"
 
@@ -9,25 +9,21 @@ struct DiskReport {
     let title: String
     let speech: Speech
 
-    init(results: CheckupResults, disabled: Bool, hidden: Set<String>) {
-        if disabled {
+    /// `alone` says whether the disk is the only area that was checked.
+    init(results: CheckupResults, disabled: Bool, hidden: Set<String>, alone: Bool = true) {
+        let outcome = AreaOutcome(
+            results: results, checkID: "diskSpace", disabled: disabled, hidden: hidden,
+            whenMissing: .couldNotCheck(.failed))
+        let suffix = alone ? Self.alone : ""
+        switch outcome {
+        case .switchedOff, .notBuilt:
             self = .switchedOff
-            return
-        }
-        let result = results.results.first { $0.checkID == "diskSpace" }
-        switch result?.outcome {
-        case .checked(let findings):
-            let readings = result?.readings ?? []
-            let shown = findings.first { !hidden.contains($0.id) }
-            if shown == nil, let level = findings.first?.level {
-                self = .ignored(level: level, readings: readings)
-            } else {
-                self = .checked(level: shown?.level, readings: readings)
-            }
+        case .checked(_, let readings):
+            self = .checked(level: outcome.level, readings: readings, suffix: suffix)
+        case .ignored(let level, let readings):
+            self = .ignored(level: level, readings: readings)
         case .couldNotCheck(let reason):
             self = .couldNotCheck(reason)
-        case nil:
-            self = .couldNotCheck(.failed)
         }
     }
 
@@ -52,24 +48,26 @@ struct DiskReport {
             speech: Speech(headline: headline, body: "You asked me to leave it alone."))
     }
 
-    private static func checked(level: Level?, readings: [Metric]) -> DiskReport {
+    private static func checked(level: Level?, readings: [Metric], suffix: String) -> DiskReport {
         let value = space(from: readings)
+        let more = suffix.isEmpty ? "" : " \(suffix)"
         switch level {
         case nil:
             return DiskReport(
                 state: .healthy, value: value, title: "Your disk is in good health",
-                speech: Speech(headline: "Your disk looks fine.", body: alone))
+                speech: Speech(headline: "Your disk looks fine.", body: suffix)
+            )
         case .needsAttention:
             return DiskReport(
                 state: .strained, value: value, title: "Your disk needs care",
                 speech: Speech(
-                    headline: "Your disk is running low.", body: "Updates and large files need room. \(alone)"))
+                    headline: "Your disk is running low.", body: "Updates and large files need room.\(more)"))
         case .serious:
             return DiskReport(
                 state: .critical, value: value, title: "Your disk needs care",
                 speech: Speech(
                     headline: "Your disk is almost full.",
-                    body: "macOS may be unable to update, and apps may fail to save. \(alone)"))
+                    body: "macOS may be unable to update, and apps may fail to save.\(more)"))
         }
     }
 

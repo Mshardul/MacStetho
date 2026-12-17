@@ -72,6 +72,9 @@ public enum HealthReport {
             switch part {
             case .words(let words): "\(words)"
             case .gigabytes(let bytes, let rule): Format.gigabytes(bytes, rule)
+            case .percent(let value): Format.percent(value)
+            case .count(let value): "\(value)"
+            case .memoryGigabytes(let bytes, let rule): Format.memoryGigabytes(bytes, rule)
             }
         }
         .joined(separator: " ")

@@ -39,6 +39,9 @@ public enum Command: Equatable, Sendable {
     case select(Page)
     case start, stop, showCheckList, hideCheckList, allowAccess
     case choose(String)
+    /// Shows the panel for a process on the Processor or Memory page. `nil` closes it, but the window never
+    /// sends it: picking the same row again keeps the panel, and leaving the page or a new checkup closes it.
+    case pick(String?)
     case ignore(String)
     case stopIgnoring(String)
     case retryList, startNewList, showListFile, seeIgnored
@@ -56,13 +59,18 @@ struct Navigation {
     var settingsTab = SettingsTab.general
     /// The finding chosen on the Treat page.
     var chosen: String?
+    /// The process picked on the Processor or Memory page.
+    var picked: String?
 
     /// Moves as a command says. Commands that do not move are left alone.
     mutating func apply(_ command: Command) {
         switch command {
-        case .select(let target): page = target
+        case .select(let target):
+            page = target
+            picked = nil
         case .showCheckList, .hideCheckList: showsCheckList = command == .showCheckList
         case .choose(let id): chosen = id
+        case .pick(let id): picked = id
         case .recordTab(let tab): recordTab = tab
         case .settingsTab(let tab): settingsTab = tab
         case .seeIgnored: (page, settingsTab) = (.settings, .ignored)
@@ -98,14 +106,22 @@ public struct ScreenContent: Equatable, Sendable {
     public let general: GeneralContent
     /// The shareable report, or nil before the first checkup.
     public let report: String?
+    /// What the Processor page shows.
+    public let processor: ResourcePageContent
+    /// What the Memory page shows.
+    public let memory: ResourcePageContent
 
     /// The window's content from its parts.
     public init(
         page: Page, phase: Phase, subtitle: String, chip: String?, notices: [String], showsCheckList: Bool,
         treat: TreatContent = TreatContent(empty: .notChecked), ignored: IgnoredContent = IgnoredContent(),
         recordTab: RecordTab = .report, settingsTab: SettingsTab = .ignored,
-        general: GeneralContent = GeneralContent(), report: String? = nil
+        general: GeneralContent = GeneralContent(), report: String? = nil,
+        processor: ResourcePageContent = .notChecked(.processor),
+        memory: ResourcePageContent = .notChecked(.memory)
     ) {
+        self.processor = processor
+        self.memory = memory
         self.page = page
         self.phase = phase
         self.subtitle = subtitle
@@ -125,6 +141,8 @@ public struct ScreenContent: Equatable, Sendable {
         switch page {
         case .scan: scanTitle
         case .treat: "Prescription"
+        case .processor: processor.title
+        case .memory: memory.title
         case .record: recordTab == .report ? "Health report to share" : "Medical record"
         default: page.name
         }
