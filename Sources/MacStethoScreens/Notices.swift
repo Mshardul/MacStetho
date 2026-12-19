@@ -14,6 +14,8 @@ extension SettingsProblem {
             "A processor limit in your settings file does not make sense. I used a working one instead."
         case .invalidMemoryLimits:
             "A memory limit in your settings file does not make sense. I used a working one instead."
+        case .invalidHistoryLimits:
+            "A history limit in your settings file does not make sense. I used a working one instead."
         case .invalidValue(let key):
             "“\(key)” in your settings file is not valid, so I ignored it."
         }

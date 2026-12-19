@@ -48,6 +48,12 @@ public enum Command: Equatable, Sendable {
     case recordTab(RecordTab)
     case settingsTab(SettingsTab)
     case setMoodFollows(Bool)
+    /// Turns saving each checkup to the history on or off. What is already saved stays.
+    case setKeepHistory(Bool)
+    /// Asks "Clear history?" first. Nothing is deleted until `clearHistory`.
+    case askToClearHistory, cancelClearHistory
+    /// Deletes every saved checkup and set-aside history file.
+    case clearHistory
     case copyReport, saveReport
 }
 
@@ -110,6 +116,8 @@ public struct ScreenContent: Equatable, Sendable {
     public let processor: ResourcePageContent
     /// What the Memory page shows.
     public let memory: ResourcePageContent
+    /// What the Record page's History tab shows.
+    public let history: HistoryContent
 
     /// The window's content from its parts.
     public init(
@@ -118,8 +126,9 @@ public struct ScreenContent: Equatable, Sendable {
         recordTab: RecordTab = .report, settingsTab: SettingsTab = .ignored,
         general: GeneralContent = GeneralContent(), report: String? = nil,
         processor: ResourcePageContent = .notChecked(.processor),
-        memory: ResourcePageContent = .notChecked(.memory)
+        memory: ResourcePageContent = .notChecked(.memory), history: HistoryContent = .nothingSaved
     ) {
+        self.history = history
         self.processor = processor
         self.memory = memory
         self.page = page

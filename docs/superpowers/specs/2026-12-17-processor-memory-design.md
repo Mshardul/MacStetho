@@ -25,7 +25,7 @@ It also unblocks, later: app names in the shareable report (the first check to c
 
 ## Non-goals
 
-- Anything over time: processor use over time, swap trend, steady growth, "high for 40 minutes", "idle", "still growing". These wait on **History** (Group B, built next). See *Waits on History* below.
+- Anything over time: processor use over time, swap trend, steady growth, "high for 40 minutes", "idle", "still growing". These wait on **History** (Group B, built next). **Update:** History is now built, see the [History design](2026-12-18-history-design.md). It adds the graphs, the swap trend and steady growth. "High for 40 minutes", "idle" and "still growing" stay out.
 - Quit and force quit, and any button that implies them. They come as their own slice, with their own confirmation, after the shared treatment flow is agreed.
 - Ports in use (Good), pausing apps (Low), the Processes page, the menu bar.
 - The "app names" checkbox in the shareable report. This slice only makes the names available.
@@ -96,7 +96,7 @@ All limits go in the settings file, like disk space, each with a default and a c
 
 ### Results
 
-`CheckResult` is saved and later encrypted as history, so the full process list must not enter it. The page needs that list, so it travels the way `report` already does: a transient value on the result that is **never written out or read back**. **Decided by the user:** findings are local and may hold the owning app's or process's name and other details, such as numbers, ports, run time and the pressure level. They never hold personal data: no path, command line, user or computer name, window title or file content. The shareable report carries no names until the names checkbox is built.
+`CheckResult` must not carry the full process list into storage. The page needs that list, so it travels the way `report` already does: a transient value on the result that is **never written out or read back**. (History, built after this slice, does not save the list either. It copies the busiest few rows into its own encrypted store: see the [History design](2026-12-18-history-design.md).) **Decided by the user:** findings are local and may hold the owning app's or process's name and other details, such as numbers, ports, run time and the pressure level. They never hold personal data: no path, command line, user or computer name, window title or file content. The shareable report carries no names until the names checkbox is built.
 
 The wider idea behind this decision is not part of this slice: local data stays private, and only a separate, cleaned-up export is shareable. See *Parked* below.
 

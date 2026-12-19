@@ -125,14 +125,14 @@ public struct ResourcePageContent: Equatable, Sendable {
     public let mood: Mood
     /// The id of the row whose panel is shown, if any.
     public let selected: String?
-    /// Shown where a graph will be later.
-    public let trendsNote: String
+    /// The chart of saved checkups. Its frame is always drawn, with a message over it when it has no line.
+    public let graph: TrendGraph
 
     /// A page from its parts.
     public init(
         state: State, title: String, subtitle: String, rows: [Row] = [], advice: Advice, detail: Detail? = nil,
         selected: String? = nil, mood: Mood = .content,
-        trendsNote: String = "Trends need a few days of notes. Until then I show what is happening now."
+        graph: TrendGraph = TrendGraph(title: "", yLabels: [], dots: [], emptyMessage: nil)
     ) {
         self.mood = mood
         self.selected = selected
@@ -142,6 +142,6 @@ public struct ResourcePageContent: Equatable, Sendable {
         self.rows = rows
         self.advice = advice
         self.detail = detail
-        self.trendsNote = trendsNote
+        self.graph = graph
     }
 }

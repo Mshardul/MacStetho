@@ -61,9 +61,41 @@ Ignored      3 findings`;
   const field = (label, value) => `<label class="field"><span>${label}</span><span class="field-box">${value}</span></label>`;
   const askPassword = MS.dialog({ mood: 'overjoyed', title: 'Save the full report', text: 'It holds file, folder, project and tab names, so it is locked with a password. If you forget the password, save a new report.', extra: `${field('Password', '••••••••••')}${field('Again', '••••••••••')}`, buttons: two('Save') });
 
+  /* Saved checkups: the first part of History. Private, encrypted, only readable by the user. */
+  const checkups = [
+    { id: 'c1', name: 'Today, 00:06', note: 'Processor 18% busiest, memory 6.0 of 8 GB, swap 6.0 GB', value: '' },
+    { id: 'c2', name: 'Yesterday, 18:40', note: 'Processor 22% busiest, memory 5.8 of 8 GB, swap 4.9 GB', value: '' },
+    { id: 'c3', name: '2 days ago, 09:12', note: 'Processor 31% busiest, memory 5.1 of 8 GB, swap 3.1 GB', value: '' },
+  ];
+  /* The doctor speaks in the right panel. "Keep history" is a switch in Settings, General, not here. */
+  const memoryAxis = ['8 GB', '6 GB', '4 GB', '2 GB', '0'];
+  const days = ['Mon 09:00', 'Mon 21:00', 'Tue 09:00', 'Tue 21:00', 'Wed 09:00', 'Now'];
+  const chartTitle = 'Memory used, from saved checkups';
+  const graph = MS.history({ title: chartTitle, values: [64, 72, 75], tone: 'ok', yTicks: memoryAxis, xTicks: days, range: 'All', ranges: ['1 week', '1 month', 'All'] });
+  const noGraph = (have) => MS.emptyHistory({ title: chartTitle, have, yTicks: memoryAxis, ranges: ['1 week', '1 month', 'All'], range: 'All' });
+  const noGraphBecause = (text) => MS.history({ title: chartTitle, yTicks: memoryAxis, ranges: ['1 week', '1 month', 'All'], range: 'All', empty: `<b>${text}</b>` });
+  const list = (rows) => MS.choices(rows, { control: 'none' });
+  const clear = act('Clear history');
+  const doctor = (mood, title, text, buttons = '') => MS.advice({ mood, title, text, buttons });
+  const kept = '3 checkups over 3 days, 0.1 MB kept.';
+  const savedRecord = (options) => record({ title: 'Medical record', subtitle: kept, ...options });
+  const askClear = MS.dialog({ mood: 'attentive', title: 'Clear history?', text: 'This deletes all saved checkups on this Mac, including any set-aside history files. Nothing else is deleted.', buttons: two('Clear', 'Keep it') });
+
   MS.page('record', [
-    { id: 'record', name: 'History', views: [
-      { name: 'History', render: () => record({ left: historyList(past), right: recordNote }) },
+    { id: 'checkups', name: 'Saved checkups', views: [
+      { name: 'List and graph', note: 'Values on the left, times along the bottom, one line of numbers per checkup. The doctor explains on the right.', render: () => savedRecord({ left: `${graph}${list(checkups)}`, right: doctor('content', 'What I keep', '<p>The numbers of each checkup, so I can show how things change.</p><p>Encrypted, readable only by you, left out of backups when macOS allows.</p>', clear) }) },
+      { name: 'Not enough points', note: 'The message sits over the empty chart.', render: () => savedRecord({ subtitle: '2 checkups, 0.1 MB kept.', left: `${noGraph(2)}${list(checkups.slice(0, 2))}`, right: doctor('content', 'Just a start', '<p>Two checkups are saved.</p><p>Run one more and I will draw the line.</p>', clear) }) },
+      { name: 'Nothing saved yet', note: 'History is on. No checkup yet.', render: () => savedRecord({ subtitle: 'Nothing has been saved yet.', left: noGraph(0), right: doctor('content', 'I have not saved anything yet', '<p>Run a checkup and I will keep its numbers here, so I can show how things change.</p>', MS.button('Run checkup')) }) },
+      { name: 'History off', note: 'Different from nothing saved. Old checkups stay until cleared. The switch is in Settings.', render: () => savedRecord({ left: `${graph}${list(checkups)}`, right: doctor('content', 'History is off', '<p>I am not saving new checkups. What I saved before stays.</p><p>Turn it on in Settings, General.</p>', clear) }) },
+      { name: 'Not available right now', note: 'Keychain locked or refused. Nothing was changed.', render: () => savedRecord({ subtitle: 'Nothing was changed.', left: noGraphBecause('I cannot draw this right now.'), right: doctor('puzzled', 'I cannot open my notes', '<p>The Keychain is locked. I will try again at the next checkup.</p><p>Nothing was changed.</p>') }) },
+      { name: 'Older history could not be read', note: 'The old file was kept. A new history started.', render: () => savedRecord({ subtitle: '1 checkup, 0.1 MB kept.', left: `${noGraph(1)}${list(checkups.slice(0, 1))}`, right: doctor('puzzled', 'I could not read my older notes', '<p>I kept the old file and started a new history. Nothing was deleted.</p>', clear) }) },
+      { name: 'Paused until cleared', note: 'Three older histories were already set aside. Nothing is deleted without a click.', render: () => savedRecord({ subtitle: 'Nothing is being saved.', left: noGraphBecause('I am not saving right now.'), right: doctor('puzzled', 'I paused my notes', '<p>I could not read my history again, and I already set three older ones aside.</p><p>I left this one alone. Clear history to start again.</p>', clear) }) },
+      { name: 'Saving stopped', note: 'One checkup alone is bigger than the size limit.', render: () => savedRecord({ left: `${graph}${list(checkups)}`, right: doctor('puzzled', 'I stopped saving', '<p>One checkup is bigger than the size limit in the settings file, so I cannot save more.</p>', clear) }) },
+      { name: 'Asking to clear', note: 'Says exactly what is deleted.', render: () => savedRecord({ left: `${graph}${list(checkups)}`, right: doctor('content', 'What I keep', '<p>The numbers of each checkup, so I can show how things change.</p>', clear), overlay: askClear }) },
+      { name: 'Cleared', note: 'Back to nothing saved.', render: () => savedRecord({ subtitle: 'Cleared just now.', left: noGraph(0), right: doctor('content', 'History cleared', '<p>All saved checkups on this Mac are gone, including any set-aside files.</p><p>I will start again at the next checkup.</p>') }) },
+    ] },
+    { id: 'record', name: 'History: actions (later)', views: [
+      { name: 'History', note: 'Later: needs the first cleanup.', render: () => record({ left: historyList(past), right: recordNote }) },
       { name: 'Put back', render: () => record({ left: historyList(past.map((r) => (r.id === 'r3' ? { ...r, note: '3 weeks ago, put back just now', value: '' } : r)), 'r3'), right: MS.advice({ mood: 'overjoyed', title: 'Back where it was', text: '<p>The two installers are in Downloads again.</p>' }) }) },
       { name: 'Trash already emptied', render: () => record({ left: historyList(past.map((r) => (r.id === 'r3' ? { ...r, note: '3 weeks ago, Trash emptied since', value: '' } : r)), 'r3'), right: bubble(fine, 'Gone for good', '<p>Those installers left the Trash, so I cannot put them back.</p>') }) },
       { name: 'Nothing yet', render: () => MS.window({ active: 'record', title: 'Medical record', subtitle: 'Nothing has been done yet.', body: `${MS.segments(RECORD, 'History')}${MS.empty({ title: 'A clean sheet', text: 'Whatever I clear, switch off or uninstall for you is written here.' })}` }) },

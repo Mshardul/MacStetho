@@ -30,7 +30,13 @@
   /* First build: point in time only. No graph, no history, no growth, no Quit or Force quit. */
   const later = 'Later: not in the first build.';
   const serverFirst = { title: 'node', tag: 'Dev server', tone: 'warn', why: 'It is running for 3 days, holding 1.1 GB, on port 3000.', note: 'Nothing here shows whether anything uses it.', items: [['Memory now', '1.1 GB'], ['Running for', '3 days'], ['Port', '3000']] };
-  const firstMemory = ({ title, subtitle = 'Updated just now.', rows, active = '', right }) => view({ active: 'memory', title, subtitle, left: `${MS.trendsNote()}${MS.usage(rows, active)}`, right });
+  /* Axis: values top to bottom, and times along the bottom. About one time for every 90 px of chart width. */
+  const memoryAxis = ['8 GB', '6 GB', '4 GB', '2 GB', '0'];
+  const swapAxis = ['4 GB', '3 GB', '2 GB', '1 GB', '0'];
+  const days = ['Mon 09:00', 'Mon 21:00', 'Tue 09:00', 'Tue 21:00', 'Wed 09:00', 'Now'];
+  const noPoints = (have) => MS.emptyHistory({ title: 'Memory used, from saved checkups', have, yTicks: memoryAxis });
+  const week = { range: '1 week', ranges: ['1 day', '1 week', 'All'] };
+  const firstMemory = ({ title, subtitle = 'Updated just now.', rows, active = '', right }) => view({ active: 'memory', title, subtitle, left: `${noPoints(0)}${MS.usage(rows, active)}`, right });
   const notChecked = MS.window({ active: 'memory', title: 'Memory', subtitle: 'Not checked yet.', body: MS.empty({ mood: 'content', title: 'I have not looked yet', text: 'Run a checkup and I will tell you what is filling your memory.', buttons: MS.button('Run checkup') }) });
   const couldNot = MS.window({ active: 'memory', title: 'Memory: could not check', subtitle: 'Nothing was changed.', body: MS.empty({ mood: 'puzzled', title: 'I could not check the memory', text: 'I could not read how much memory is in use. Try again.', buttons: MS.button('Check again') }) });
 
@@ -55,6 +61,12 @@
       { name: 'Swapping heavily', render: () => firstMemory({ title: swapTitle, subtitle: swapSubtitle, rows: swapRows, right: bubble(full, 'Memory is full', `<p>Your Mac is using the disk as extra memory, which makes everything slow.</p><p>${serverText}</p><p>Click it to see more.</p>`) }) },
       { name: 'Forgotten server picked', note: 'No Quit buttons. The text never claims it is unused.', render: () => firstMemory({ title: swapTitle, subtitle: swapSubtitle, rows: swapRows, active: 'server', right: MS.processDetail(serverFirst) }) },
       { name: 'Could not check', note: 'Failed to read. Nothing was changed.', render: () => couldNot },
+    ] },
+    { id: 'trends', name: 'History', views: [
+      { name: 'Graph', note: 'Memory used from saved checkups, with values on the left and times along the bottom. Drawn only with 3 or more points.', render: () => view({ active: 'memory', title: swapTitle, subtitle: swapSubtitle, left: `${MS.history({ title: 'Memory used, from saved checkups', values: [46, 50, 55, 58, 66, 70, 74, 82], tone: 'bad', yTicks: memoryAxis, xTicks: days, ...week })}${MS.usage(swapRows)}`, right: bubble(full, 'Memory is full', `<p>Your Mac is using the disk as extra memory, which makes everything slow.</p>`) }) },
+      { name: 'Not enough points', note: 'The message sits over the empty chart and says how many more it needs.', render: () => view({ active: 'memory', title: 'Memory: 6.3 of 8 GB used', left: `${noPoints(2)}${MS.usage(calmRows)}`, right: bubble(well, 'All quiet', '<p>Your Mac has enough memory for what is open.</p>') }) },
+      { name: 'Swap trend', note: 'A finding from stored points. Needs 5 points over at least 2 days. No actions.', render: () => view({ active: 'memory', title: swapTitle, subtitle: swapSubtitle, left: `${MS.history({ title: 'Swap used, from saved checkups', values: [35, 40, 50, 65, 72, 77], tone: 'bad', yTicks: swapAxis, xTicks: days, ...week })}${MS.usage(swapRows)}`, right: bubble(full, 'Swap is rising', '<p>Swap went from 1.4 to 3.1 GB over 3 days.</p><p>Your Mac is using the disk as extra memory.</p>') }) },
+      { name: 'Growth finding', note: 'Names the process and its app. Never says idle. No Quit buttons.', render: () => view({ active: 'memory', title: swapTitle, subtitle: swapSubtitle, left: `${MS.history({ title: 'Memory used, from saved checkups', values: [46, 50, 55, 58, 66, 70, 74, 82], tone: 'bad', yTicks: memoryAxis, xTicks: days, ...week })}${MS.usage(swapRows, 'server')}`, right: MS.processDetail({ title: 'node', tag: 'Grown', tone: 'warn', why: 'It has grown from 400 MB to 1.1 GB over 3 days.', note: 'It is running on port 3000. Nothing here shows whether anything uses it.', items: [['Memory now', '1.1 GB'], ['Running for', '3 days'], ['Port', '3000']] }) }) },
     ] },
     { id: 'memory', name: 'Later: readings', views: [
       { name: 'Full', note: later, render: () => memory() },

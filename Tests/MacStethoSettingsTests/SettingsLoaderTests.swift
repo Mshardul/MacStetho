@@ -142,6 +142,32 @@ func oneBadValueDoesNotSpoilTheOthers(entry: String, key: String) throws {
     }
 }
 
+@Test func badHistoryLimitsFallBackAndAreReported() throws {
+    let working = HistoryLimits(
+        keepDays: 30, sizeCapMegabytes: 20, processesPerPoint: 5, minimumPoints: 4, minimumTrendDays: 3,
+        lookBackDays: 10)
+    // One wrong field takes its default and is reported; the other fields stay.
+    try withFile(#"{"version": 1, "history": {"keepDays": 0, "sizeCapMegabytes": 20}}"#) { file in
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(history: working))
+        let expected = HistoryLimits(
+            keepDays: 90, sizeCapMegabytes: 20, processesPerPoint: 8, minimumPoints: 3, minimumTrendDays: 2,
+            lookBackDays: 7)
+        #expect(loaded.settings.history == expected)
+        #expect(loaded.problems == [.invalidHistoryLimits])
+    }
+    // A block that is not an object, or whose look-back is shorter than the trend days, takes the last working limits.
+    try withFile(#"{"version": 1, "history": "long"}"#) { file in
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(history: working))
+        #expect(loaded.settings.history == working)
+        #expect(loaded.problems == [.invalidHistoryLimits])
+    }
+    try withFile(#"{"version": 1, "history": {"minimumTrendDays": 20, "lookBackDays": 5}}"#) { file in
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(history: working))
+        #expect(loaded.settings.history.isValid)
+        #expect(loaded.problems == [.invalidHistoryLimits])
+    }
+}
+
 @Test func senselessLastWorkingLimitsFallBackToTheDefaults() throws {
     try withFile(#"{"version": 1, "diskSpace": {}}"#) { file in
         let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(diskSpace: DiskSpaceLimits()))

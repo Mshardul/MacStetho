@@ -187,6 +187,7 @@ public struct MemoryCheck: Check {
             id: String(process.id), name: process.name, ownerName: ownerName, ownerIsRunning: isOwnerRunning,
             isSystem: process.isSystem, percent: nil, averagePercentSinceStart: nil, bytes: process.memoryBytes,
             runningSeconds: max(takenAt.timeIntervalSince(process.startedAt), 0),
-            port: findingID == nil ? nil : process.listeningPorts.first, findingID: findingID)
+            port: findingID == nil ? nil : process.listeningPorts.first, findingID: findingID,
+            startedAt: process.startedAt)
     }
 }

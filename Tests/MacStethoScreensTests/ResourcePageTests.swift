@@ -19,7 +19,8 @@ private func page(
 
 /// Every word on the page, so a missing or extra button can be looked for.
 private func words(_ content: ResourcePageContent) -> String {
-    var all = [content.title, content.subtitle, content.advice.title, content.advice.text, content.trendsNote]
+    var all = [content.title, content.subtitle, content.advice.title, content.advice.text]
+    all += content.graph.yLabels + [content.graph.title, content.graph.emptyMessage ?? ""]
     all += content.rows.flatMap { [$0.name, $0.note, $0.value] }
     if let detail = content.detail {
         all += [detail.title, detail.tag ?? "", detail.why, detail.note]

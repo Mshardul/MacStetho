@@ -1,5 +1,6 @@
 import AppKit
 import DiskSpaceCheck
+import MacStethoHistory
 import MacStethoScreens
 import MacStethoSettings
 import MacStethoSystem
@@ -81,7 +82,8 @@ struct MacStethoApp: App {
         },
         machine: SystemMachineReader(),
         ignored: IgnoreStore(file: IgnoreStore.defaultFile),
-        preferences: PreferenceStore(file: PreferenceStore.defaultFile))
+        preferences: PreferenceStore(file: PreferenceStore.defaultFile),
+        history: EncryptedHistoryFile(folder: EncryptedHistoryFile.defaultFolder, key: KeychainKey()))
 
     /// One window of a fixed size.
     var body: some Scene {

@@ -15,8 +15,9 @@
   const atBottom = (tone, text, buttons) => `<div class="split-bottom">${MS.notice(`<span class="u-grow">${text}</span>${buttons}`, tone)}</div>`;
   const settings = ({ section, left, right, overlay }) => view({ active: 'preferences', title: 'Settings', subtitle: 'Changes apply at once.', sections: SECTIONS, section, left, right, overlay });
 
-  const general = ({ mood = true, grey = false } = {}) => `${toggles([
+  const general = ({ mood = true, grey = false, keep = true } = {}) => `${toggles([
     { name: 'The doctor\'s mood follows your Mac', note: 'Off: the doctor stays content. Findings and alerts do not change.', on: mood },
+    { name: 'Keep a history of my checkups', note: 'Saves the numbers of each checkup so I can show trends. Encrypted, readable only by you, left out of backups when macOS allows. Off: nothing new is saved, and what is saved stays until you clear it in the Medical record.', on: keep },
     { name: 'Monitor in the background', note: 'Needed for history and alerts.', on: true },
     { name: 'Open MacStetho at login', note: 'Starts the menu bar item.', on: true },
   ])}${plain([{ name: 'Menu bar icon', note: 'The small dog at the top of the screen.', value: `<span class="pick">${MS.segments(['Colour', 'Grey'], grey ? 'Grey' : 'Colour')}</span>` }])}`;
@@ -64,6 +65,7 @@
     { id: 'settings', name: 'Settings', views: [
       { name: 'General', render: () => settings({ section: 'General', left: general(), right: bubble(fine, 'Make me yours', '<p>Change how I look and when I speak up.</p>') }) },
       { name: 'Mood off, grey icon', note: 'The disk is still bad; only the face stays content.', render: () => settings({ section: 'General', left: general({ mood: false, grey: true }), right: bubble(tight, 'A straight face', '<p>I will keep this expression. Your disk still needs care.</p>', false) }) },
+      { name: 'History off', note: 'Keep a history of my checkups is off. What is already saved stays.', render: () => settings({ section: 'General', left: general({ keep: false }), right: bubble(fine, 'No new notes', '<p>I will not save new checkups.</p><p>What I saved before stays until you clear it in the Medical record.</p>') }) },
       { name: 'Checks', note: 'The default: GB.', render: () => settings({ section: 'Checks', left: limits('GB', 30, 10), right: bubble(fine, 'When to worry', limitsHelp) }) },
       { name: 'Checks, in percent', render: () => settings({ section: 'Checks', left: limits('%', 15, 5), right: bubble(fine, 'When to worry', limitsHelp) }) },
       { name: 'Checks, limits the wrong way round', note: 'The last working limits stay in use.', render: () => settings({ section: 'Checks', left: `${limits('GB', 10, 30)}${atBottom('warn', '"Serious" must be lower than "Needs attention". I am still using 30 GB and 10 GB.', MS.button('Use those again', 'ghost'))}`, right: unsure('That does not add up', '<p>Set the serious limit lower than the first one.</p>') }) },

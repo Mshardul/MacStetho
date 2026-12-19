@@ -37,6 +37,21 @@ final class SavedChoices {
         }
     }
 
+    func setKeepHistory(_ keep: Bool) {
+        enqueue {
+            var changed = self.current
+            changed.keepHistory = keep
+            do {
+                try await self.store.save(changed)
+                self.current = changed
+                self.message = nil
+                self.notice = nil
+            } catch {
+                self.message = "I could not save that, so nothing was changed."
+            }
+        }
+    }
+
     func dismissMessage() {
         message = nil
     }

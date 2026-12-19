@@ -4,6 +4,7 @@ import SwiftUI
 /// History, and the health report to share.
 struct RecordView: View {
     let tab: RecordTab
+    let history: HistoryContent
     let report: String?
     let send: (Command) -> Void
 
@@ -16,7 +17,7 @@ struct RecordView: View {
 
     @ViewBuilder private var page: some View {
         if tab == .history {
-            NotBuiltView()
+            HistoryView(history: history, send: send)
         } else if let report {
             preview(report)
         } else {

@@ -1,6 +1,7 @@
 import Foundation
 import MacStethoCore
 import MacStethoEngine
+import MacStethoHistory
 import MacStethoSettings
 import Observation
 
@@ -8,33 +9,34 @@ import Observation
 @MainActor @Observable
 public final class ScanModel {
     /// Where the Scan page is. Home is worked out from the last run each time it is shown.
-    private enum Stage {
+    enum Stage {
         case welcome
         case checking(progress: Double)
         case home
     }
 
-    private var navigation = Navigation()
-    private var stage = Stage.welcome
+    var navigation = Navigation()
+    var stage = Stage.welcome
     private var notices: [String] = []
-    private var machine: Machine?
-    private var lastRun: CheckupRun?
+    var machine: Machine?
+    var lastRun: CheckupRun?
 
-    @ObservationIgnored private var settings = AppSettings.default
+    @ObservationIgnored var settings = AppSettings.default
     @ObservationIgnored private var run: Task<Void, Never>?
     /// Goes up on each start and stop, so late news from an older run is dropped.
     @ObservationIgnored private var runNumber = 0
     @ObservationIgnored private var ended = 0
     @ObservationIgnored private var askedForSaved = false
 
-    private let ignored: IgnoreList
-    private let choices: SavedChoices
+    let ignored: IgnoreList
+    let choices: SavedChoices
+    let history: HistoryKeeper
     private let engine = CheckupEngine(checks: [])
     private let loadSettings: @Sendable (LastWorking) -> LoadedSettings
     private let makeChecks: @Sendable (AppSettings) -> [any Check]
     private let reader: any MachineReading
     private let hold: Duration
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
 
     /// A model that reads settings, builds checks, reads the machine and keeps the ignore list
     /// and the choices made on screen through what it is given.
@@ -44,9 +46,11 @@ public final class ScanModel {
         machine: any MachineReading,
         ignored: any IgnoreStoring,
         preferences: any PreferenceStoring,
+        history: any HistoryStoring = InMemoryHistoryStore(),
         minimumCheckingTime: Duration = .seconds(1),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.history = HistoryKeeper(store: history, now: now)
         loadSettings = settings
         makeChecks = checks
         reader = machine
@@ -61,6 +65,7 @@ public final class ScanModel {
         reloadSettings()
         loadSavedOnce()
         machine = try? await reader.machine()
+        await history.read(keepDays: settings.history.keepDays)
     }
 
     /// Does what the user asked. What needs the Mac itself is left to the app.
@@ -68,11 +73,9 @@ public final class ScanModel {
         switch command {
         case .start: start()
         case .stop: stop()
-        case .ignore(let id): ignore(id)
-        case .stopIgnoring(let id): ignored.stopIgnoring(id: id)
-        case .retryList: ignored.load()
-        case .startNewList: ignored.startNew()
+        case .ignore, .stopIgnoring, .retryList, .startNewList: changeIgnoreList(command)
         case .setMoodFollows(let follows): choices.setMoodFollows(follows)
+        case .setKeepHistory, .askToClearHistory, .cancelClearHistory, .clearHistory: changeHistory(command)
         default: move(command)
         }
     }
@@ -89,8 +92,11 @@ public final class ScanModel {
             treat: TreatContent(run: lastRun, list: ignored, chosen: navigation.chosen, moodFollows: follows),
             ignored: IgnoredContent(list: ignored, moodFollows: follows), recordTab: navigation.recordTab,
             settingsTab: navigation.settingsTab,
-            general: GeneralContent(moodFollowsMac: follows, message: choices.message ?? choices.notice),
-            report: lastRun?.report(machine: machine, list: ignored), processor: processor, memory: memory)
+            general: GeneralContent(
+                moodFollowsMac: follows, keepHistory: choices.current.keepHistory,
+                message: choices.message ?? choices.notice),
+            report: lastRun?.report(machine: machine, list: ignored), processor: processor, memory: memory,
+            history: historyContent)
     }
 
     /// Returns when the saved choices have no work left.
@@ -103,53 +109,21 @@ public final class ScanModel {
         await run?.value
     }
 
+    /// Returns when the history has no work left.
+    public func waitForHistory() async {
+        await history.wait()
+    }
+
     /// Returns when the ignore list has no work left.
     public func waitForList() async {
         await ignored.wait()
     }
 
-    private var phase: Phase {
-        switch stage {
-        case .welcome: .welcome
-        case .checking(let progress): .checking(progress: progress)
-        case .home:
-            lastRun.map { .home($0.home(ignored).faced(following: choices.current.moodFollowsMac)) } ?? .welcome
-        }
-    }
-
-    private func resourcePage(_ page: Page) -> ResourcePageContent {
-        var isChecking = false
-        if case .checking = stage { isChecking = true }
-        return ResourcePageContent(
-            page: page, run: lastRun, isChecking: isChecking, list: ignored, picked: navigation.picked, now: now(),
-            moodFollows: choices.current.moodFollowsMac)
-    }
-
-    private func subtitle(processor: ResourcePageContent, memory: ResourcePageContent) -> String {
-        switch navigation.page {
-        case .scan: scanSubtitle
-        case .processor: processor.subtitle
-        case .memory: memory.subtitle
-        case .treat: "What the last checkup found."
-        case .record where navigation.recordTab == .report:
-            "This is the exact text. File, folder, project, tab and site names are never in it."
-        default: ""
-        }
-    }
-
-    private var scanSubtitle: String {
-        switch stage {
-        case .welcome: return "Nothing has been checked yet."
-        case .checking: return "You can keep working."
-        case .home:
-            let age = lastRun?.checkedAt.map { Format.checkedAgo(seconds: now().timeIntervalSince($0)) }
-            return [machine.map(Format.machine), age].compactMap { $0 }.joined(separator: " ")
-        }
-    }
-
     private func reloadSettings() {
         let loaded = loadSettings(
-            LastWorking(diskSpace: settings.diskSpace, processor: settings.processor, memory: settings.memory))
+            LastWorking(
+                diskSpace: settings.diskSpace, processor: settings.processor, memory: settings.memory,
+                history: settings.history))
         settings = loaded.settings
         notices = loaded.problems.map(\.notice)
     }
@@ -218,9 +192,30 @@ public final class ScanModel {
             stage = lastRun == nil ? .welcome : .home
             return
         }
-        show(CheckupRun(results: results, checks: checks, disabled: disabled, checkedAt: now()))
+        // A completed checkup is saved, and what the saved checkups show is added to the results.
+        let saved = await history.record(results, limits: settings.history, keep: choices.current.keepHistory)
+        guard !Task.isCancelled, number == runNumber else { return }
+        show(CheckupRun(results: saved, checks: checks, disabled: disabled, checkedAt: now()))
         // After showing, so a Stop can no longer discard a run the list was already changed for.
-        ignored.reconcile(results)
+        ignored.reconcile(saved)
+    }
+
+    private func changeIgnoreList(_ command: Command) {
+        switch command {
+        case .ignore(let id): ignore(id)
+        case .stopIgnoring(let id): ignored.stopIgnoring(id: id)
+        case .retryList: ignored.load()
+        default: ignored.startNew()
+        }
+    }
+
+    private func changeHistory(_ command: Command) {
+        switch command {
+        case .setKeepHistory(let keep): choices.setKeepHistory(keep)
+        case .askToClearHistory: history.ask(true)
+        case .clearHistory: history.clear(keepDays: settings.history.keepDays)
+        default: history.ask(false)
+        }
     }
 
     private func show(_ finished: CheckupRun) {
@@ -235,6 +230,7 @@ public final class ScanModel {
         if case .select = command {
             ignored.dismissMessage()
             choices.dismissMessage()
+            history.ask(false)
         }
         navigation.apply(command)
     }

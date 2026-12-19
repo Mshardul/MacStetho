@@ -35,10 +35,12 @@ MS.notice = (text, tone = '') => `<div class="notice ${tone ? `is-${tone}` : ''}
 MS.lines = (rows) => `<div class="lines">${rows.map(([a, b]) => `<div class="line"><span>${a}</span><span>${b}</span></div>`).join('')}</div>`;
 
 /* values are 0 to 100, higher is drawn higher */
-MS.chart = (values, tone, width = 300, height = 96) => {
-  const step = width / (values.length - 1);
+MS.chart = (values, tone, width = 300, height = 96, lines = 3) => {
+  const step = values.length > 1 ? width / (values.length - 1) : 0;
   const points = values.map((v, i) => `${(i * step).toFixed(1)},${(height - 4 - (v / 100) * (height - 8)).toFixed(1)}`).join(' ');
-  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path class="chart-grid" d="M0 1H${width}M0 ${height / 2}H${width}M0 ${height - 1}H${width}"/><polyline class="chart-line is-${tone}" points="${points}"/></svg>`;
+  const grid = Array.from({ length: lines }, (_, i) => `M0 ${(1 + (i * (height - 2)) / (lines - 1)).toFixed(1)}H${width}`).join('');
+  const line = values.length ? `<polyline class="chart-line is-${tone}" points="${points}"/>` : '';
+  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path class="chart-grid" d="${grid}"/>${line}</svg>`;
 };
 MS.chartCard = ({ title, values, tone, from, to }) => `<div class="card card-pad"><h3>${title}</h3><div class="u-mt-3">${MS.chart(values, tone)}</div><div class="chart-foot"><span>${from}</span><span>${to}</span></div></div>`;
 

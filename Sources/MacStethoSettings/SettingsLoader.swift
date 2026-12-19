@@ -8,6 +8,8 @@ public struct AppSettings: Equatable, Sendable {
     public var processor: ProcessorLimits
     /// Limits of the memory check.
     public var memory: MemoryLimits
+    /// Limits of the saved history.
+    public var history: HistoryLimits
     /// Checks that do not run, by id.
     public var disabledChecks: Set<String>
     /// Folders each check searches, by check id.
@@ -18,12 +20,14 @@ public struct AppSettings: Equatable, Sendable {
         diskSpace: DiskSpaceLimits = .default,
         processor: ProcessorLimits = .default,
         memory: MemoryLimits = .default,
+        history: HistoryLimits = .default,
         disabledChecks: Set<String> = [],
         folders: [String: [String]] = [:]
     ) {
         self.diskSpace = diskSpace
         self.processor = processor
         self.memory = memory
+        self.history = history
         self.disabledChecks = disabledChecks
         self.folders = folders
     }
@@ -44,6 +48,8 @@ public enum SettingsProblem: Equatable, Sendable {
     case invalidProcessorLimits
     /// The memory limits in the file make no sense.
     case invalidMemoryLimits
+    /// The history limits in the file make no sense.
+    case invalidHistoryLimits
     /// Another setting in the file, named by its key, is of the wrong kind.
     case invalidValue(String)
 }
@@ -118,6 +124,9 @@ public struct SettingsLoader: Sendable {
         if let limits = resolved(changes.memory, lastWorking.memory, .invalidMemoryLimits, &problems) {
             settings.memory = limits
         }
+        if let limits = resolved(changes.history, lastWorking.history, .invalidHistoryLimits, &problems) {
+            settings.history = limits
+        }
         if let entry = changes.disabledChecks {
             settings.disabledChecks = entry.value ?? []
             if entry.value == nil { problems.append(.invalidValue("disabledChecks")) }
@@ -164,6 +173,7 @@ public struct SettingsLoader: Sendable {
         let diskSpace: Entry<DiskSpaceLimits>?
         let processor: Entry<ProcessorFields>?
         let memory: Entry<MemoryFields>?
+        let history: Entry<HistoryFields>?
         let disabledChecks: Entry<Set<String>>?
         let folders: Entry<[String: [String]]>?
     }

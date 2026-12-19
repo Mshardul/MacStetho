@@ -34,6 +34,10 @@ extension MemoryLimits: CheckedLimits {
     static var standard: Self { .default }
 }
 
+extension HistoryLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
 /// Reads fields one at a time, noting when one is present but unusable.
 private struct FieldReader {
     private(set) var hadWrongField = false
@@ -77,6 +81,35 @@ struct ProcessorFields: LimitFields {
         }
         let limits = ProcessorLimits(
             highPercent: high, samples: count, spacingMilliseconds: spacing, leftoverFloorPercent: floor)
+        return finish(limits, reader, lastWorking: lastWorking)
+    }
+}
+
+/// The history block as written in the file.
+struct HistoryFields: LimitFields {
+    let keepDays: Entry<Int>?
+    let sizeCapMegabytes: Entry<Int>?
+    let processesPerPoint: Entry<Int>?
+    let minimumPoints: Entry<Int>?
+    let minimumTrendDays: Entry<Int>?
+    let lookBackDays: Entry<Int>?
+
+    func resolve(lastWorking: HistoryLimits) -> (limits: HistoryLimits, hadWrongField: Bool) {
+        let standard = HistoryLimits.default
+        var reader = FieldReader()
+        let trendDays = reader.read(minimumTrendDays, standard.minimumTrendDays) { (1...30).contains($0) }
+        var lookBack = reader.read(lookBackDays, standard.lookBackDays) { (2...90).contains($0) }
+        if lookBack < trendDays {
+            lookBack = max(standard.lookBackDays, trendDays)
+            reader.reject()
+        }
+        let limits = HistoryLimits(
+            keepDays: reader.read(keepDays, standard.keepDays) { (1...365).contains($0) },
+            sizeCapMegabytes: reader.read(sizeCapMegabytes, standard.sizeCapMegabytes) { (1...500).contains($0) },
+            processesPerPoint: reader.read(processesPerPoint, standard.processesPerPoint) { (1...20).contains($0) },
+            minimumPoints: reader.read(minimumPoints, standard.minimumPoints) { (2...50).contains($0) },
+            minimumTrendDays: trendDays,
+            lookBackDays: lookBack)
         return finish(limits, reader, lastWorking: lastWorking)
     }
 }

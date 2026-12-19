@@ -14,8 +14,8 @@ MS.detail = (f, actions = []) => (!f
   : `<aside class="card detail"><h2>${f.title}</h2><div class="u-mt-2">${f.risk ? MS.riskTag(f.risk) : '<span class="tag u-unknown">Cannot be quit</span>'}</div><p class="u-mute">${f.why}</p><p>${f.lose}</p>${MS.lines(f.items)}${f.risk ? MS.panelActions(actions, !f.noFinder) : ''}</aside>`);
 
 /* The doctor with a bubble above. The bubble takes the height left and scrolls when the words do not fit. */
-MS.advice = ({ mood, title, text }) =>
-  `<aside class="advice"><div class="bubble"><div class="bubble-scroll" tabindex="0"><h2>${title}</h2>${text}</div></div>${MS.doctor(mood, 150)}</aside>`;
+MS.advice = ({ mood, title, text, buttons = '' }) =>
+  `<aside class="advice"><div class="bubble"><div class="bubble-scroll" tabindex="0"><h2>${title}</h2>${text}</div>${buttons ? `<div class="bubble-actions">${buttons}</div>` : ''}</div>${MS.doctor(mood, 150)}</aside>`;
 
 MS.summary = ({ label, figure, button }) =>
   `<div class="card summary"><div><div class="u-mute u-small">${label}</div><div class="summary-figure">${figure}</div></div>${button}</div>`;

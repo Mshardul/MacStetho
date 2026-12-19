@@ -33,6 +33,10 @@ What the app does is in the [design doc](docs/superpowers/specs/2026-12-13-macst
 - Colours, spacing and corner sizes come from `Theme`, whose values are those of the mockups' `tokens.css`.
 - Every page is in the side rail from the start. An unbuilt page or tab says "Not built yet".
 - An empty page has the doctor, a title and one sentence, with a button only if there is something to do.
+- Actions sit at the bottom right of the box they belong to (doctor bubble, dialog, speech box), with the main action rightmost and the others to its left.
+- Actions never scroll with the text. In the doctor bubble the words scroll and the actions stay in a fixed bar below them, set off by a thin line.
+- Gap between text and actions is `--space-4`. Gap between buttons is `--space-3`.
+- Buttons inside the light doctor bubble use dark colours (`.bubble .btn-*`), so they stay visible.
 - A message never pushes other content aside. It sits at the bottom left.
 - A custom control tells VoiceOver its name and whether it is selected or off.
 - Content that may scroll uses `Scrolling`, so it can still be drawn in a test.

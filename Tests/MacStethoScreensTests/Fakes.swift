@@ -1,5 +1,6 @@
 import Foundation
 import MacStethoCore
+import MacStethoHistory
 import MacStethoScreens
 import MacStethoSettings
 
@@ -141,11 +142,11 @@ func makeModel(
     gate: Gate? = nil, loaded: LoadedSettings = LoadedSettings(settings: .default, problems: []),
     machine: FakeMachine = FakeMachine(), hold: Duration = .zero,
     disk: FakeDisk? = nil, store: FakeStore = FakeStore(), choices: FakePreferences = FakePreferences(),
-    extra: [any Check] = []
+    extra: [any Check] = [], history: any HistoryStoring = InMemoryHistoryStore()
 ) -> ScanModel {
     ScanModel(
         settings: { _ in loaded },
         checks: { _ in [disk ?? FakeDisk(gate: gate)] + extra },
-        machine: machine, ignored: store, preferences: choices, minimumCheckingTime: hold,
+        machine: machine, ignored: store, preferences: choices, history: history, minimumCheckingTime: hold,
         now: { Date(timeIntervalSince1970: 0) })
 }

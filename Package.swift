@@ -19,20 +19,26 @@ let package = Package(
         .target(name: "MemoryCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
         .testTarget(
             name: "MemoryCheckTests", dependencies: ["MemoryCheck", "MacStethoCore", "MacStethoSettings"]),
+        .target(name: "MacStethoHistory", dependencies: ["MacStethoCore", "MacStethoSettings"]),
+        .testTarget(
+            name: "MacStethoHistoryTests",
+            dependencies: ["MacStethoHistory", "MacStethoCore", "MacStethoSettings"]),
         .target(name: "MacStethoEngine", dependencies: ["MacStethoCore"]),
         .testTarget(name: "MacStethoEngineTests", dependencies: ["MacStethoEngine", "MacStethoCore"]),
-        .target(name: "MacStethoSystem", dependencies: ["MacStethoCore"]),
-        .target(name: "MacStethoScreens", dependencies: ["MacStethoCore", "MacStethoSettings", "MacStethoEngine"]),
+        .target(name: "MacStethoSystem", dependencies: ["MacStethoCore", "MacStethoHistory"]),
+        .target(
+            name: "MacStethoScreens",
+            dependencies: ["MacStethoCore", "MacStethoSettings", "MacStethoEngine", "MacStethoHistory"]),
         .testTarget(
             name: "MacStethoScreensTests",
-            dependencies: ["MacStethoScreens", "MacStethoCore", "MacStethoSettings"]),
+            dependencies: ["MacStethoScreens", "MacStethoCore", "MacStethoSettings", "MacStethoHistory"]),
         .target(name: "MacStethoUI", dependencies: ["MacStethoCore", "MacStethoScreens"]),
         .testTarget(name: "MacStethoUITests", dependencies: ["MacStethoUI", "MacStethoScreens", "MacStethoCore"]),
         .executableTarget(
             name: "MacStethoApp",
             dependencies: [
                 "DiskSpaceCheck", "MacStethoScreens", "MacStethoSettings", "MacStethoSystem", "MacStethoUI",
-                "ProcessorCheck", "MemoryCheck",
+                "ProcessorCheck", "MemoryCheck", "MacStethoHistory",
             ]),
     ]
 )

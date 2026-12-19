@@ -163,6 +163,6 @@ public struct ProcessorCheck: Check {
             id: String(process.id), name: process.name, ownerName: ownerName(process),
             ownerIsRunning: isOwnerRunning, isSystem: process.isSystem, percent: process.processorPercent,
             averagePercentSinceStart: average, bytes: process.memoryBytes, runningSeconds: running,
-            port: process.listeningPorts.first, findingID: findingID)
+            port: process.listeningPorts.first, findingID: findingID, startedAt: process.startedAt)
     }
 }

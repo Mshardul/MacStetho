@@ -6,16 +6,20 @@ public struct LastWorking: Sendable {
     public var processor: ProcessorLimits
     /// Memory limits.
     public var memory: MemoryLimits
+    /// History limits.
+    public var history: HistoryLimits
 
     /// The last working limits of each check.
     public init(
         diskSpace: DiskSpaceLimits = .default,
         processor: ProcessorLimits = .default,
-        memory: MemoryLimits = .default
+        memory: MemoryLimits = .default,
+        history: HistoryLimits = .default
     ) {
         self.diskSpace = diskSpace
         self.processor = processor
         self.memory = memory
+        self.history = history
     }
 
     /// The limits of a user who changed nothing.

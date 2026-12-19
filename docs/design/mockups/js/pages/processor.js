@@ -42,7 +42,11 @@
 
   /* First build: point in time only. No graph, no history, no Quit, Force quit or Pause. */
   const later = 'Later: not in the first build.';
-  const first = ({ title, apps, active = '', right }) => view({ active: 'processor', title, left: `${MS.trendsNote()}${MS.usage(apps, active)}`, right });
+  /* Axis: values top to bottom, and times along the bottom. About one time for every 90 px of chart width. */
+  const percentAxis = ['100%', '75%', '50%', '25%', '0%'];
+  const days = ['Mon 09:00', 'Mon 21:00', 'Tue 09:00', 'Tue 21:00', 'Wed 09:00', 'Now'];
+  const noPoints = (have) => MS.emptyHistory({ title: 'Processor use, from saved checkups', have, yTicks: percentAxis });
+  const first = ({ title, apps, active = '', right }) => view({ active: 'processor', title, left: `${noPoints(0)}${MS.usage(apps, active)}`, right });
   const notChecked = MS.window({ active: 'processor', title: 'Processor', subtitle: 'Not checked yet.', body: MS.empty({ mood: 'content', title: 'I have not looked yet', text: 'Run a checkup and I will tell you what is using the processor.', buttons: MS.button('Run checkup') }) });
   const couldNot = (text) => MS.window({ active: 'processor', title: 'Processor: could not check', subtitle: 'Nothing was changed.', body: MS.empty({ mood: 'puzzled', title: 'I could not check the processor', text, buttons: MS.button('Check again') }) });
 
@@ -57,6 +61,10 @@
       { name: 'Leftover helper picked', note: 'The app it belongs to is known to be closed.', render: () => first({ title: 'Processor: one thing stuck', apps: leftoverApps, active: 'helper', right: MS.processDetail(leftoverDetail) }) },
       { name: 'Could not check (permission)', note: 'One reason from the fixed set.', render: () => couldNot('I am not allowed to look at running apps. Allow access, then check again.') },
       { name: 'Could not check (not read)', note: 'Failed for another reason.', render: () => couldNot('I could not read the list of running apps. Try again.') },
+    ] },
+    { id: 'trends', name: 'History', views: [
+      { name: 'Graph', note: 'Whole-Mac use from saved checkups, with values on the left and times along the bottom. Drawn only with 3 or more points.', render: () => view({ active: 'processor', title: 'Processor: calm at 23%', left: `${MS.history({ title: 'Processor use, from saved checkups', values: calmLine, tone: 'ok', yTicks: percentAxis, xTicks: days, range: '1 week', ranges: ['1 day', '1 week', 'All'] })}${MS.usage(calmApps)}`, right: bubble(well, 'All quiet', '<p>Nothing stayed high in my checks.</p><p>Short bursts are normal and I do not count them.</p>') }) },
+      { name: 'Not enough points', note: 'The message sits over the empty chart and says how many more it needs.', render: () => view({ active: 'processor', title: 'Processor: calm at 23%', left: `${noPoints(1)}${MS.usage(calmApps)}`, right: bubble(well, 'All quiet', '<p>Nothing stayed high in my checks.</p>') }) },
     ] },
     { id: 'later', name: 'Later', views: [
       { name: 'Calm', note: later, render: () => processor() },

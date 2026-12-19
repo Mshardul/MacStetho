@@ -97,7 +97,7 @@ public struct WindowView: View {
         case .treat: TreatView(treat: content.treat, send: send)
         case .processor: resourcePage(content.processor)
         case .memory: resourcePage(content.memory)
-        case .record: RecordView(tab: content.recordTab, report: content.report, send: send)
+        case .record: RecordView(tab: content.recordTab, history: content.history, report: content.report, send: send)
         case .settings:
             SettingsView(tab: content.settingsTab, general: content.general, ignored: content.ignored, send: send)
         default: NotBuiltView()

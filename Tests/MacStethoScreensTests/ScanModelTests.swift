@@ -150,6 +150,10 @@ private let problems: [(SettingsProblem, String)] = [
         .invalidMemoryLimits,
         "A memory limit in your settings file does not make sense. I used a working one instead."
     ),
+    (
+        .invalidHistoryLimits,
+        "A history limit in your settings file does not make sense. I used a working one instead."
+    ),
     (.invalidValue("folders"), "“folders” in your settings file is not valid, so I ignored it."),
 ]
 

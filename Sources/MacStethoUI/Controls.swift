@@ -3,16 +3,23 @@ import SwiftUI
 /// The filled and outlined buttons of the mockups.
 struct StethoButtonStyle: ButtonStyle {
     var isFilled = true
+    /// For a button inside the light doctor bubble, where the usual colours would vanish.
+    var onLight = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let ink = onLight ? Theme.Palette.textOnLight : Theme.Palette.text
+        let paper = onLight ? Theme.Palette.text : Theme.Palette.textOnLight
+        return configuration.label
             .type(.display, 13.5, 700)
-            .foregroundStyle(isFilled ? Theme.Palette.textOnLight : Theme.Palette.text)
+            .foregroundStyle(isFilled ? paper : ink)
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            .background(isFilled ? Theme.Palette.text : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .background(isFilled ? ink : .clear, in: RoundedRectangle(cornerRadius: 9))
             .overlay {
-                if !isFilled { RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.Palette.lineStrong) }
+                if !isFilled {
+                    RoundedRectangle(cornerRadius: 9).strokeBorder(
+                        onLight ? Theme.Palette.textOnLight : Theme.Palette.lineStrong)
+                }
             }
             .opacity(configuration.isPressed ? 0.75 : 1)
             .contentShape(Rectangle())

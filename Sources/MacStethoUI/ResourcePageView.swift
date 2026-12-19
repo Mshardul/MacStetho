@@ -40,12 +40,8 @@ struct ResourcePageView: View {
         .card()
     }
 
-    private var trends: some View {
-        Text(content.trendsNote)
-            .type(.body, 13)
-            .foregroundStyle(Theme.Palette.textMute)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .card()
+    @ViewBuilder private var trends: some View {
+        if !content.graph.yLabels.isEmpty { TrendGraphView(graph: content.graph) }
     }
 
     @ViewBuilder private var side: some View {

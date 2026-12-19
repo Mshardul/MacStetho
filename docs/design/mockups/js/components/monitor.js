@@ -1,8 +1,22 @@
 /* Parts for watching the Mac: history chart, per-app list, number tiles. */
 
-/* values are 0 to 100 */
-MS.history = ({ title, values, tone, from, to, range = '1 hour', ranges = ['1 hour', '1 day', '1 week'], height = 92 }) =>
-  `<div class="card card-pad history"><div class="history-head"><h3>${title}</h3>${MS.segments(ranges, range)}</div>${MS.chart(values, tone, 606, height)}<div class="chart-foot"><span>${from}</span><span>${to}</span></div></div>`;
+/* values are 0 to 100 of the top value. With yTicks (top to bottom) the chart gets a value axis and one grid line
+   for each. xTicks are the times along the bottom: the app shows about one for every 90 px of width, so a wide
+   window shows more. empty is a message drawn over a chart that has no line. */
+MS.history = ({ title, values = [], tone = 'ok', from, to, yTicks, xTicks, empty = '', range = '1 hour', ranges = ['1 hour', '1 day', '1 week'], height = 92 }) => {
+  const head = `<div class="history-head"><h3>${title}</h3>${MS.segments(ranges, range)}</div>`;
+  if (!yTicks) {
+    return `<div class="card card-pad history">${head}${MS.chart(values, tone, 606, height)}<div class="chart-foot"><span>${from}</span><span>${to}</span></div></div>`;
+  }
+  const span = (t) => `<span>${t}</span>`;
+  const foot = (xTicks || []).length ? `<div class="chart-foot">${xTicks.map(span).join('')}</div>` : '';
+  const over = empty ? `<div class="chart-empty">${empty}</div>` : '';
+  return `<div class="card card-pad history">${head}<div class="chart-plot"><div class="chart-y${empty ? ' is-empty' : ''}">${yTicks.map(span).join('')}</div><div class="chart-body${empty ? ' is-empty' : ''}">${MS.chart(values, tone, 520, height, yTicks.length)}${over}</div>${foot}</div></div>`;
+};
+
+/* The same chart with nothing drawn yet, and why. */
+MS.emptyHistory = ({ title, have, yTicks, need = 3, ranges = ['1 day', '1 week', 'All'], range = '1 week' }) =>
+  MS.history({ title, yTicks, ranges, range, empty: `<b>I need at least ${need} checkups to draw this.</b><span class="u-mute">I have ${have}.</span>` });
 
 /* rows: { id, name, note, percent, value, tone } */
 MS.usage = (rows, active = '') =>
@@ -13,8 +27,8 @@ MS.facts = (facts) =>
   `<div class="card facts">${facts.map((f) => `<span><span class="u-mute">${f.label}</span> <b class="${f.tone ? `u-${f.tone}` : ''}">${f.value}</b></span>`).join('')}</div>`;
 
 /* Stands in for the history chart while there is no history: one card, no graph. */
-MS.trendsNote = () =>
-  '<div class="card trends-note"><b>Trends need a few days of notes.</b><span class="u-mute">Until then I show what is happening now.</span></div>';
+MS.trendsNote = (head = 'Trends need a few days of notes.', rest = 'Until then I show what is happening now.') =>
+  `<div class="card trends-note"><b>${head}</b><span class="u-mute">${rest}</span></div>`;
 
 /* One process picked, point in time only, no actions. f: { title, tag, tone, why, note, items } */
 MS.processDetail = (f) =>

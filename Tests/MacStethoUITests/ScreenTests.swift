@@ -1,3 +1,4 @@
+import Foundation
 import MacStethoCore
 import MacStethoScreens
 import MacStethoUI
@@ -47,12 +48,43 @@ private typealias Resource = ResourcePageContent
 
 private func resource(
     _ name: String, _ state: Resource.State, rows: [Resource.Row] = [], detail: Resource.Detail? = nil,
-    selected: String? = nil
+    selected: String? = nil, graph: TrendGraph = madeUpGraph(dots: 6)
 ) -> Resource {
     Resource(
         state: state, title: "Made up", subtitle: "Made up.", rows: rows,
         advice: Resource.Advice(title: "Made up \(name)", text: "Made up text.\nMade up second paragraph."),
-        detail: detail, selected: selected)
+        detail: detail, selected: selected, graph: graph)
+}
+
+private let madeUpStart = Date(timeIntervalSince1970: 1_800_000_000)
+
+/// A chart of made-up checkups twelve hours apart, or an empty one with a message over it.
+private func madeUpGraph(dots count: Int) -> TrendGraph {
+    let dots = (0..<count).map { index in
+        TrendGraph.Dot(
+            date: madeUpStart.addingTimeInterval(Double(index) * 43_200), fraction: 0.4 + 0.1 * Double(index % 4))
+    }
+    return TrendGraph(
+        title: "Made up use, from saved checkups", yLabels: ["8 GB", "6 GB", "4 GB", "2 GB", "0"], dots: dots,
+        emptyMessage: count == 0 ? "I need at least 3 checkups to draw this. I have 0." : nil,
+        timeZone: TimeZone(identifier: "UTC") ?? .current)
+}
+
+private func madeUpHistory(_ state: HistoryContent.State, rows: Int = 3) -> HistoryContent {
+    let list = (0..<rows).map {
+        HistoryContent.Row(id: "r\($0)", time: "Made up time \($0)", summary: "Made up numbers \($0)")
+    }
+    let graph = madeUpGraph(dots: state == .saved || state == .off ? 6 : 0)
+    return HistoryContent(
+        state: state, subtitle: "Made up subtitle.", rows: list, graph: graph, doctorTitle: "Made up \(state)",
+        doctorText: "Made up first paragraph.\nMade up second paragraph.",
+        mood: state == .saved ? .content : .puzzled, offersClear: state != .nothingSaved,
+        offersCheckup: state == .nothingSaved,
+        confirmation: state == .askingToClear
+            ? HistoryContent.Confirmation(
+                title: "Made up question?", text: "Made up sentence about what is deleted.", confirm: "Do it",
+                cancel: "Keep it")
+            : nil)
 }
 
 private func resourceScreens() -> [(String, ScreenContent)] {
@@ -74,6 +106,7 @@ private func resourceScreens() -> [(String, ScreenContent)] {
         ("calm", resource("calm", .ready(calm: true), rows: rows)),
         ("busy", resource("busy", .ready(calm: false), rows: rows)),
         ("picked", resource("picked", .ready(calm: false), rows: rows, detail: detail, selected: "a")),
+        ("graph-empty", resource("graph empty", .ready(calm: true), rows: rows, graph: madeUpGraph(dots: 0))),
     ]
     return states.flatMap { name, content in
         [
@@ -99,11 +132,25 @@ private let item = TreatItem(
 private func page(
     _ page: Page, treat: TreatContent = TreatContent(empty: .notChecked), ignored: IgnoredContent = IgnoredContent(),
     record: RecordTab = .report, report: String? = nil, tab: SettingsTab = .ignored,
-    general: GeneralContent = GeneralContent()
+    general: GeneralContent = GeneralContent(), history: HistoryContent = .nothingSaved
 ) -> ScreenContent {
     ScreenContent(
         page: page, phase: .welcome, subtitle: "Made up.", chip: "Apple M1", notices: [], showsCheckList: false,
-        treat: treat, ignored: ignored, recordTab: record, settingsTab: tab, general: general, report: report)
+        treat: treat, ignored: ignored, recordTab: record, settingsTab: tab, general: general, report: report,
+        history: history)
+}
+
+private func historyScreens() -> [(String, ScreenContent)] {
+    let states: [HistoryContent.State] = [
+        .nothingSaved, .saved, .off, .notAvailableNow, .olderSetAside, .pausedUntilCleared, .savingStopped,
+        .askingToClear, .cleared,
+    ]
+    return states.map { state in
+        (
+            "record-history-\(state)",
+            page(.record, record: .history, history: madeUpHistory(state, rows: state == .saved ? 8 : 3))
+        )
+    }
 }
 
 private func treatScreens() -> [(String, ScreenContent)] {
@@ -126,13 +173,13 @@ private func pageScreens() -> [(String, ScreenContent)] {
     return [
         ("record-report", page(.record, report: "MacStetho health report\n\nDisk         15 GB free of 256")),
         ("record-none", page(.record)),
-        ("record-history", page(.record, record: .history)),
         ("settings-ignored", page(.settings, ignored: IgnoredContent(rows: [row]))),
         ("settings-none", page(.settings)),
         ("settings-loading", page(.settings, ignored: IgnoredContent(state: .loading))),
         ("settings-unreadable", page(.settings, ignored: IgnoredContent(state: .unreadable))),
         ("settings-general", page(.settings, tab: .general)),
         ("settings-general-off", page(.settings, tab: .general, general: GeneralContent(moodFollowsMac: false))),
+        ("settings-general-history-off", page(.settings, tab: .general, general: GeneralContent(keepHistory: false))),
         (
             "settings-general-message",
             page(.settings, tab: .general, general: GeneralContent(message: "Made up message."))
@@ -141,7 +188,7 @@ private func pageScreens() -> [(String, ScreenContent)] {
 }
 
 @MainActor @Test func everyScreenDraws() throws {
-    let all = screens() + treatScreens() + pageScreens() + resourceScreens()
+    let all = screens() + treatScreens() + pageScreens() + historyScreens() + resourceScreens()
     let images = try all.map { try render(WindowView(content: $0.1) { _ in }, name: $0.0) }
     #expect(Set(images).count == all.count)
 }

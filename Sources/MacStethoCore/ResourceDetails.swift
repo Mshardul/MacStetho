@@ -1,7 +1,8 @@
 import Foundation
 
 /// One line of a Processor or Memory page. It may hold names read from the Mac, so it is
-/// shown on screen only and never saved or reported.
+/// shown on screen only and never saved or reported. The history copies a few busy lines into
+/// its own private, encrypted store (see the history design); the list itself is never saved.
 public struct ResourceRow: Equatable, Sendable {
     /// Identity of the row within its list.
     public let id: String
@@ -25,13 +26,16 @@ public struct ResourceRow: Equatable, Sendable {
     public let port: Int?
     /// The finding that mentions it, if any.
     public let findingID: String?
+    /// When the process started, if known. With its name it identifies the process across checkups.
+    public let startedAt: Date?
 
     /// One line of a resource page.
     public init(
         id: String, name: String, ownerName: String?, ownerIsRunning: Bool?, isSystem: Bool,
         percent: Double?, averagePercentSinceStart: Double?, bytes: Int64?, runningSeconds: Double,
-        port: Int?, findingID: String?
+        port: Int?, findingID: String?, startedAt: Date? = nil
     ) {
+        self.startedAt = startedAt
         self.id = id
         self.name = name
         self.ownerName = ownerName
@@ -46,7 +50,7 @@ public struct ResourceRow: Equatable, Sendable {
     }
 }
 
-/// The list a resource page is built from. Never saved.
+/// The list a resource page is built from. Never saved with the result.
 public struct ResourceDetails: Equatable, Sendable {
     /// The lines, in the order they are shown.
     public let rows: [ResourceRow]

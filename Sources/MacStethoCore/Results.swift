@@ -114,7 +114,8 @@ public struct CheckResult: Codable, Equatable, Sendable {
     public let readings: [Metric]
     /// What the check puts in the shareable report. Never written out or read back.
     public private(set) var report: [ReportLine] = []
-    /// The list the check's page is built from. Never written out or read back.
+    /// The list the check's page is built from. Never written out or read back with the result. The history
+    /// copies a few busy lines into its own private, encrypted store.
     public private(set) var details: ResourceDetails?
 
     private enum CodingKeys: String, CodingKey {

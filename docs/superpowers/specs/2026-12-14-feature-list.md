@@ -29,8 +29,7 @@ An item is ready again when the task it waits on is built. The mood preference, 
 | Item | Waits on | Group |
 |---|---|---|
 | App names by checkbox in the report | Processor: app owning each helper (first check to collect app names) | B |
-| Encrypted history | History: history and trends; also a test of the signing certificate | B |
-| Local data kept private, exports in a separate folder | History: the first stored data; planned together with encrypted history | B |
+| Exports in a separate folder | A consumer of exports (the full report, or outside access). The rules are written in the [History design](2026-12-18-history-design.md); the code waits | B |
 | Grey menu bar icon | Menu bar and alerts: menu bar item | B |
 | Scheduled checkup | Menu bar and alerts: background collector | B |
 | Specialist checkups | Processor and Memory: more than one check to choose from | B |
@@ -63,12 +62,10 @@ An item is ready again when the task it waits on is built. The mood preference, 
 
 ### Blocked in Group B
 
-The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time only. An item is ready again when the task it waits on is built.
+The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. An item is ready again when the task it waits on is built.
 
 | Item | Waits on | Group |
 |---|---|---|
-| Processor: use over time | History: history and trends | B |
-| Memory: swap trend; steady growth | History: history and trends | B |
 | Processor and Memory: quit and force quit | the treatment flow, with its confirmation by risk level | C |
 
 ## Group C: Disk and apps

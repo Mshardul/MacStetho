@@ -11,7 +11,7 @@ extension ResourcePageContent {
     @MainActor
     init(
         page: Page, run: CheckupRun?, isChecking: Bool, list: IgnoreList, picked: String?, now: Date,
-        moodFollows: Bool = true, timeZone: TimeZone = .current
+        moodFollows: Bool = true, graph: TrendGraph? = nil, timeZone: TimeZone = .current
     ) {
         let kind = ResourceKind(page: page)
         guard !isChecking else {
@@ -36,16 +36,19 @@ extension ResourcePageContent {
         }
         let hidden = Set(run.findings.filter(list.hides).map(\.id))
         let source = ResourceSource(kind: kind, result: result, hidden: hidden, now: now, timeZone: timeZone)
-        self = Self.ready(source, picked: picked, moodFollows: moodFollows)
+        self = Self.ready(source, picked: picked, moodFollows: moodFollows, graph: graph)
     }
 
-    private static func ready(_ source: ResourceSource, picked: String?, moodFollows: Bool) -> ResourcePageContent {
+    private static func ready(
+        _ source: ResourceSource, picked: String?, moodFollows: Bool, graph: TrendGraph?
+    ) -> ResourcePageContent {
         let detail = source.detail(picked: picked)
         let health = source.shown.isEmpty ? Mood.content : .worried
+        let empty = TrendGraph(title: "", yLabels: [], dots: [], emptyMessage: nil)
         return ResourcePageContent(
             state: .ready(calm: source.shown.isEmpty), title: source.title, subtitle: source.subtitle,
             rows: source.pageRows, advice: source.advice, detail: detail, selected: detail == nil ? nil : picked,
-            mood: health.shown(following: moodFollows))
+            mood: health.shown(following: moodFollows), graph: graph ?? empty)
     }
 
     /// A page with a message and no list.
