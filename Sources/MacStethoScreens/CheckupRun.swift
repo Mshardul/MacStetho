@@ -36,12 +36,12 @@ struct CheckupRun: Sendable {
     }
 
     @MainActor
-    func report(machine: Machine?, list: IgnoreList) -> String {
+    func report(machine: Machine?, list: IgnoreList, app: AppCost? = nil) -> String {
         let ignored = list.state == .ready ? findings.count(where: list.hides) : nil
         return HealthReport.text(
             HealthReport.Input(
                 results: results, checks: checks, disabled: disabled, checkedAt: checkedAt,
-                machine: machine, ignored: ignored))
+                machine: machine, ignored: ignored, app: app))
     }
 
     private static func findings(_ result: CheckResult) -> [Finding] {

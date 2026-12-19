@@ -20,12 +20,15 @@ public enum HealthReport {
         public var ignored: Int?
         /// The time zone the check time is written in.
         public var timeZone: TimeZone
+        /// What MacStetho itself costs the Mac, or nil if the background collector has not measured it.
+        public var app: AppCost?
 
         /// What one report is built from.
         public init(
             results: CheckupResults, checks: [any Check], disabled: Set<String>, checkedAt: Date?,
-            machine: Machine?, ignored: Int?, timeZone: TimeZone = .current
+            machine: Machine?, ignored: Int?, timeZone: TimeZone = .current, app: AppCost? = nil
         ) {
+            self.app = app
             self.results = results
             self.checks = checks
             self.disabled = disabled
@@ -50,7 +53,15 @@ public enum HealthReport {
         ]
         lines += input.results.results.flatMap(\.report).map { row("\($0.label)", said($0.parts)) }
         lines += ["", row("Not checked", notChecked(input)), row("Ignored", ignored(input.ignored))]
+        if let app = input.app { lines.append(row("MacStetho", own(app))) }
         return lines.joined(separator: "\n")
+    }
+
+    /// What the app itself costs the Mac. Numbers only, about MacStetho and not about the user's Mac.
+    private static func own(_ app: AppCost) -> String {
+        let memory = app.memoryBytes.map { "memory \(Format.memoryAmount(Double($0)))" } ?? "memory not read"
+        let processor = app.processorPercent.map { "processor \(Format.percent($0)) over the last hour" }
+        return [memory, processor ?? "processor not read yet"].joined(separator: ", ")
     }
 
     private static func row(_ label: String, _ value: String) -> String {

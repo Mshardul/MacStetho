@@ -1,10 +1,11 @@
 import MacStethoScreens
 import SwiftUI
 
-/// The settings. Only the General and Ignored tabs are built.
+/// The settings. Only the General, Alerts and Ignored tabs are built.
 struct SettingsView: View {
     let tab: SettingsTab
     let general: GeneralContent
+    let background: BackgroundContent
     let ignored: IgnoredContent
     let send: (Command) -> Void
 
@@ -17,7 +18,8 @@ struct SettingsView: View {
 
     @ViewBuilder private var page: some View {
         switch tab {
-        case .general: GeneralView(general: general, send: send)
+        case .general: GeneralView(general: general, background: background, send: send)
+        case .alerts: AlertsView(background: background, send: send)
         case .ignored: IgnoredView(ignored: ignored, send: send)
         default: NotBuiltView()
         }

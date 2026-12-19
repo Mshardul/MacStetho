@@ -76,6 +76,26 @@ private func checked(_ id: String, _ area: Area, rows: [ResourceRow], findings: 
     #expect(point.processes.first?.ownerName == "Dev tool")
 }
 
+@Test func aBatchOfPointsIsOneWriteAndKeepsTheSameRules() async throws {
+    let limits = HistoryLimits.default
+    func point(minutesAgo: Double) -> HistoryPoint {
+        HistoryPoint(takenAt: madeUpTime.addingTimeInterval(-minutesAgo * 60), readings: [], processes: [])
+    }
+    let points = (0..<4).map { point(minutesAgo: Double($0) * 15) }
+    let batched = InMemoryHistoryStore(now: { madeUpTime })
+    _ = try await batched.append(points, limits: limits)
+    let singles = InMemoryHistoryStore(now: { madeUpTime })
+    for each in points { _ = try await singles.append(each, limits: limits) }
+    #expect(try await batched.points(since: .distantPast) == singles.points(since: .distantPast))
+    #expect(await batched.writeCount == 1)
+    #expect(await singles.writeCount == 4)
+    // Old points still age out in a batch, and an empty batch changes nothing.
+    let old = point(minutesAgo: 100 * 24 * 60)
+    let summary = try await batched.append([old, point(minutesAgo: 0)], limits: limits)
+    #expect(summary.pointCount == 5)
+    #expect(try await batched.append([], limits: limits).pointCount == 5)
+}
+
 @Test func retentionDropsByAgeThenBySize() {
     let limits = HistoryLimits(
         keepDays: 10, sizeCapMegabytes: 1, processesPerPoint: 8, minimumPoints: 3, minimumTrendDays: 2,

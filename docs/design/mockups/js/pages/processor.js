@@ -59,7 +59,7 @@
       { name: 'Stuck app picked', note: 'Its app is open.', render: () => first({ title: 'Processor: one thing stuck', apps: stuckApps, active: 'chrome', right: MS.processDetail(stuckChromeDetail) }) },
       { name: 'Part of macOS picked', note: 'Same panel, saying it is part of macOS.', render: () => first({ title: 'Processor: calm at 23%', apps: calmApps, active: 'ws', right: MS.processDetail(systemDetail) }) },
       { name: 'Leftover helper picked', note: 'The app it belongs to is known to be closed.', render: () => first({ title: 'Processor: one thing stuck', apps: leftoverApps, active: 'helper', right: MS.processDetail(leftoverDetail) }) },
-      { name: 'Could not check (permission)', note: 'One reason from the fixed set.', render: () => couldNot('I am not allowed to look at running apps. Allow access, then check again.') },
+      { name: 'Could not check (permission)', note: 'One reason from the fixed set.', render: () => couldNot('I am not allowed to read the list of running apps. Allow access, then check again.') },
       { name: 'Could not check (not read)', note: 'Failed for another reason.', render: () => couldNot('I could not read the list of running apps. Try again.') },
     ] },
     { id: 'trends', name: 'History', views: [
@@ -71,7 +71,7 @@
       { name: 'Something stuck', note: later, render: () => processor({ stuck: true }) },
       { name: 'App picked', note: `${later} Why it is high, what quitting costs, and the two ways to stop it.`, render: () => processor({ stuck: true, active: 'helper', right: MS.detail(helper, [quit, force]) }) },
       { name: 'Part of macOS picked', note: `${later} No quit buttons.`, render: () => processor({ active: 'ws', right: MS.detail(system) }) },
-      { name: 'First day, no history', note: later, render: () => processor({ right: bubble(well, 'I have just started watching', '<p>Trends need a few days of notes.</p><p>Until then I show what is happening now.</p>') }) },
+      { name: 'First day, no history', note: later, render: () => processor({ right: bubble(well, 'I have just started taking notes', '<p>Trends need a few days of notes.</p><p>Until then I show what is happening now.</p>') }) },
     ] },
   ]);
 })();

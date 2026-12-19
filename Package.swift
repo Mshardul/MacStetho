@@ -23,22 +23,33 @@ let package = Package(
         .testTarget(
             name: "MacStethoHistoryTests",
             dependencies: ["MacStethoHistory", "MacStethoCore", "MacStethoSettings"]),
+        .target(name: "MacStethoCollector", dependencies: ["MacStethoCore", "MacStethoSettings", "MacStethoHistory"]),
+        .testTarget(
+            name: "MacStethoCollectorTests",
+            dependencies: [
+                "MacStethoCollector", "MacStethoCore", "MacStethoSettings", "MacStethoHistory", "ProcessorCheck",
+                "MemoryCheck", "DiskSpaceCheck",
+            ]),
         .target(name: "MacStethoEngine", dependencies: ["MacStethoCore"]),
         .testTarget(name: "MacStethoEngineTests", dependencies: ["MacStethoEngine", "MacStethoCore"]),
-        .target(name: "MacStethoSystem", dependencies: ["MacStethoCore", "MacStethoHistory"]),
+        .target(name: "MacStethoSystem", dependencies: ["MacStethoCore", "MacStethoHistory", "MacStethoCollector"]),
         .target(
             name: "MacStethoScreens",
-            dependencies: ["MacStethoCore", "MacStethoSettings", "MacStethoEngine", "MacStethoHistory"]),
+            dependencies: [
+                "MacStethoCore", "MacStethoSettings", "MacStethoEngine", "MacStethoHistory", "MacStethoCollector",
+            ]),
         .testTarget(
             name: "MacStethoScreensTests",
-            dependencies: ["MacStethoScreens", "MacStethoCore", "MacStethoSettings", "MacStethoHistory"]),
+            dependencies: [
+                "MacStethoScreens", "MacStethoCore", "MacStethoSettings", "MacStethoHistory", "MacStethoCollector",
+            ]),
         .target(name: "MacStethoUI", dependencies: ["MacStethoCore", "MacStethoScreens"]),
         .testTarget(name: "MacStethoUITests", dependencies: ["MacStethoUI", "MacStethoScreens", "MacStethoCore"]),
         .executableTarget(
             name: "MacStethoApp",
             dependencies: [
                 "DiskSpaceCheck", "MacStethoScreens", "MacStethoSettings", "MacStethoSystem", "MacStethoUI",
-                "ProcessorCheck", "MemoryCheck", "MacStethoHistory",
+                "ProcessorCheck", "MemoryCheck", "MacStethoHistory", "MacStethoCollector", "MacStethoCore",
             ]),
     ]
 )

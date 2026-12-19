@@ -46,8 +46,13 @@ public actor EncryptedHistoryFile: HistoryStoring {
 
     /// Adds a checkup, applies the limits, and writes the file in one step.
     public func append(_ point: HistoryPoint, limits: HistoryLimits) async throws -> HistorySummary {
+        try await append([point], limits: limits)
+    }
+
+    /// Adds several checkups and writes the file once.
+    public func append(_ points: [HistoryPoint], limits: HistoryLimits) async throws -> HistorySummary {
         let rules = HistoryRetention(now: now(), limits: limits) { Envelope.size(of: $0) }
-        let result = rules.adding(point, to: try await load())
+        let result = rules.adding(points, to: try await load())
         // An unreadable file that cannot be set aside is left where it is, so nothing is written over it.
         if isPaused { return summarised() }
         if result.savingStopped {

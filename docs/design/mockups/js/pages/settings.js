@@ -15,12 +15,12 @@
   const atBottom = (tone, text, buttons) => `<div class="split-bottom">${MS.notice(`<span class="u-grow">${text}</span>${buttons}`, tone)}</div>`;
   const settings = ({ section, left, right, overlay }) => view({ active: 'preferences', title: 'Settings', subtitle: 'Changes apply at once.', sections: SECTIONS, section, left, right, overlay });
 
-  const general = ({ mood = true, grey = false, keep = true } = {}) => `${toggles([
-    { name: 'The doctor\'s mood follows your Mac', note: 'Off: the doctor stays content. Findings and alerts do not change.', on: mood },
-    { name: 'Keep a history of my checkups', note: 'Saves the numbers of each checkup so I can show trends. Encrypted, readable only by you, left out of backups when macOS allows. Off: nothing new is saved, and what is saved stays until you clear it in the Medical record.', on: keep },
-    { name: 'Monitor in the background', note: 'Needed for history and alerts.', on: true },
-    { name: 'Open MacStetho at login', note: 'Starts the menu bar item.', on: true },
-  ])}${plain([{ name: 'Menu bar icon', note: 'The small dog at the top of the screen.', value: `<span class="pick">${MS.segments(['Colour', 'Grey'], grey ? 'Grey' : 'Colour')}</span>` }])}`;
+  const general = ({ mood = true, grey = false, keep = true, watch = true, login = true } = {}) => `${toggles([
+    { name: 'Doctor\'s mood follows my Mac', note: 'Off: the doctor stays content.', on: mood },
+    { name: 'Keep a history of my checkups', note: 'Saved as numbers, encrypted.', on: keep },
+    { name: 'Monitor in the background', note: 'Needed for history and alerts.', on: watch },
+    { name: 'Open MacStetho at login', note: 'Starts the menu bar item.', on: login },
+  ])}${plain([{ name: 'How often I check', note: 'Slower when idle or on battery.', value: 'Automatic' }])}${plain([{ name: 'Menu bar icon', note: 'The small dog at the top of the screen.', value: `<span class="pick">${MS.segments(['Colour', 'Grey'], grey ? 'Grey' : 'Colour')}</span>` }])}`;
 
   /* Disk warning: one unit at a time, two levels */
   const amount = (value, unit) => `<span class="number-box">${value}</span><span class="number-unit">${unit}</span>`;
@@ -62,21 +62,34 @@
   ])}${plain([{ name: 'Version 1.0', note: 'Checked today.', value: act('Check now') }])}`;
 
   MS.page('settings', [
-    { id: 'settings', name: 'Settings', views: [
-      { name: 'General', render: () => settings({ section: 'General', left: general(), right: bubble(fine, 'Make me yours', '<p>Change how I look and when I speak up.</p>') }) },
-      { name: 'Mood off, grey icon', note: 'The disk is still bad; only the face stays content.', render: () => settings({ section: 'General', left: general({ mood: false, grey: true }), right: bubble(tight, 'A straight face', '<p>I will keep this expression. Your disk still needs care.</p>', false) }) },
-      { name: 'History off', note: 'Keep a history of my checkups is off. What is already saved stays.', render: () => settings({ section: 'General', left: general({ keep: false }), right: bubble(fine, 'No new notes', '<p>I will not save new checkups.</p><p>What I saved before stays until you clear it in the Medical record.</p>') }) },
+    { id: 'general', name: 'General', views: [
+      { name: 'General', render: () => settings({ section: 'General', left: general(), right: bubble(fine, 'Make me yours', '<p>Change how I look and when I speak up.</p><p>I check less often when your Mac is idle, on battery or in Low Power Mode, and more often when I see a problem.</p>') }) },
+      { name: 'Mood off, grey icon', note: 'The disk is still bad; only the face stays content.', render: () => settings({ section: 'General', left: general({ mood: false, grey: true }), right: bubble(tight, 'A straight face', '<p>I will keep this expression. Your disk still needs care.</p><p>Findings and alerts do not change.</p>', false) }) },
+      { name: 'History off', note: 'What is already saved stays.', render: () => settings({ section: 'General', left: general({ keep: false }), right: bubble(fine, 'No new notes', '<p>I will not save new checkups.</p><p>What I saved before stays until you clear it in the Medical record.</p>') }) },
+      { name: 'Monitoring off', note: 'No history, no alerts. The login item is off too.', render: () => settings({ section: 'General', left: general({ watch: false, login: false }), right: bubble(fine, 'Not checking', '<p>I check only while my window or panel is open.</p><p>History and alerts are paused.</p>') }) },
+      { name: 'Login blocked by macOS', note: 'The message sits at the bottom, in empty space.', render: () => settings({ section: 'General', left: `${general({ login: false })}${atBottom('warn', 'macOS is not letting MacStetho open at login.', MS.button('Open System Settings'))}`, right: unsure('I cannot start myself', '<p>Until you allow it, I check only while I am running.</p>') }) },
+    ] },
+    { id: 'checks', name: 'Checks', views: [
       { name: 'Checks', note: 'The default: GB.', render: () => settings({ section: 'Checks', left: limits('GB', 30, 10), right: bubble(fine, 'When to worry', limitsHelp) }) },
       { name: 'Checks, in percent', render: () => settings({ section: 'Checks', left: limits('%', 15, 5), right: bubble(fine, 'When to worry', limitsHelp) }) },
       { name: 'Checks, limits the wrong way round', note: 'The last working limits stay in use.', render: () => settings({ section: 'Checks', left: `${limits('GB', 10, 30)}${atBottom('warn', '"Serious" must be lower than "Needs attention". I am still using 30 GB and 10 GB.', MS.button('Use those again', 'ghost'))}`, right: unsure('That does not add up', '<p>Set the serious limit lower than the first one.</p>') }) },
+    ] },
+    { id: 'alerts', name: 'Alerts', views: [
       { name: 'Alerts', render: () => settings({ section: 'Alerts', left: toggles(alertRows(true)), right: bubble(fine, 'Only what matters', '<p>I speak up for serious problems that last.</p><p>Each kind has its own switch.</p>') }) },
+      { name: 'A problem muted for today', note: 'Muted from the problem\'s page in the app. Ends tomorrow, or when you press Unmute.', render: () => settings({ section: 'Alerts', left: `${toggles(alertRows(true))}<h3>Muted for today</h3>${plain([{ name: 'Photo tool is stuck', note: 'Muted until tomorrow.', value: act('Unmute') }])}`, right: bubble(fine, 'Only what matters', '<p>A muted problem stays quiet until tomorrow.</p><p>It still shows in the menu bar and the app.</p>') }) },
       { name: 'Alerts blocked by macOS', note: 'The message sits at the bottom, in empty space.', render: () => settings({ section: 'Alerts', left: `${toggles(alertRows(true))}${atBottom('warn', 'macOS is not letting MacStetho show notifications.', MS.button('Open System Settings'))}`, right: unsure('I cannot reach you', '<p>For now, problems show only in the menu bar.</p>') }) },
-      { name: 'Folders', note: 'Limits such as "idle for 3 days" live in a settings file.', render: () => settings({ section: 'Folders', left: `${folders}${MS.buttons(MS.button('Add folder'), act('Open settings file'))}`, right: bubble(fine, 'Where I look', '<p>I search these for files you can clear.</p><p>I never look inside your Photos library.</p>') }) },
+    ] },
+    { id: 'folders', name: 'Folders', views: [
+      { name: 'Folders', note: 'Limits such as "idle for 3 days" live in a settings file.', render: () => settings({ section: 'Folders', left: `${folders}${MS.buttons(MS.button('Add folder'), act('Open settings file'))}`, right: bubble(fine, 'Where I search', '<p>I search these for files you can clear.</p><p>I never look inside your Photos library.</p>') }) },
+    ] },
+    { id: 'ignored', name: 'Ignored', views: [
       { name: 'Ignored', render: () => settings({ section: 'Ignored', left: ignoreList(ignored), right: bubble(fine, 'Left alone', ignoreHelp) }) },
       { name: 'Adding to the list', note: 'The file picker is the standard macOS one.', render: () => settings({ section: 'Ignored', left: ignoreList(ignored), right: bubble(fine, 'Left alone', ignoreHelp), overlay: askAdd }) },
       { name: 'Nothing ignored', render: () => settings({ section: 'Ignored', left: ignoreList([{ name: 'Nothing is ignored', note: 'I suggest everything I find.', value: '' }]), right: bubble(fine, 'Keep something safe', ignoreHelp) }) },
       { name: 'Ignore list unreadable', note: 'Cleanup does not run without it.', render: () => settings({ section: 'Ignored', left: `${plain([{ name: 'Ignore list', note: 'Could not be read.', value: '' }])}${atBottom('bad', 'Cleanup is off. Nothing has been deleted.', `${MS.button('Show the file', 'ghost')}${MS.button('Start a new list')}`)}`, right: unsure('Better safe', '<p>Without the list I might delete something you told me to keep.</p><p>A new list starts empty.</p>') }) },
-      { name: 'Privacy and updates', render: () => settings({ section: 'Privacy and updates', left: privacy(false), right: bubble(fine, 'What leaves this Mac', '<p>Nothing about you. The only internet use is listed here, with its own switch.</p>') }) },
+    ] },
+    { id: 'privacy', name: 'Privacy and updates', views: [
+      { name: 'Privacy and updates', render: () => settings({ section: 'Privacy and updates', left: privacy(false), right: bubble(fine, 'What leaves this Mac', '<p>Nothing about you. The only internet use is listed here, with its own switch.</p><p>I only read numbers such as processor and memory use.</p><p>My history is encrypted, readable only by you, and left out of backups when macOS allows.</p>') }) },
     ] },
   ]);
 })();

@@ -20,10 +20,21 @@ public struct HistoryRetention {
     public func adding(_ point: HistoryPoint, to existing: [HistoryPoint]) -> (
         kept: [HistoryPoint], savingStopped: Bool
     ) {
+        adding([point], to: existing)
+    }
+
+    /// The same rules for several points at once. The answer says the points were refused only when the
+    /// newest one alone is too big.
+    public func adding(_ points: [HistoryPoint], to existing: [HistoryPoint]) -> (
+        kept: [HistoryPoint], savingStopped: Bool
+    ) {
         let oldestAllowed = now.addingTimeInterval(-Double(limits.keepDays) * 86_400)
         let current = existing.filter { $0.takenAt >= oldestAllowed }
+        // A point already older than the keep days is not worth adding, which matters for a batch.
+        let fresh = points.count == 1 ? points : points.filter { $0.takenAt >= oldestAllowed }
+        guard !fresh.isEmpty else { return (current, false) }
         let cap = limits.sizeCapMegabytes * 1_000_000
-        var all = current + [point]
+        var all = current + fresh
         while all.count > 1 && size(all) > cap {
             all.removeFirst()
         }

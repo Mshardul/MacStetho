@@ -7,6 +7,8 @@ public actor InMemoryHistoryStore: HistoryStoring {
     private var points: [HistoryPoint]
     private var state: HistoryState
     private let now: @Sendable () -> Date
+    /// How many times the store was rewritten. A batch counts once.
+    public private(set) var writeCount = 0
 
     /// A store holding these points.
     public init(
@@ -19,11 +21,17 @@ public actor InMemoryHistoryStore: HistoryStoring {
 
     /// Adds a checkup under the retention rules.
     public func append(_ point: HistoryPoint, limits: HistoryLimits) async throws -> HistorySummary {
+        try await append([point], limits: limits)
+    }
+
+    /// Adds several points in one write.
+    public func append(_ newPoints: [HistoryPoint], limits: HistoryLimits) async throws -> HistorySummary {
         let rules = HistoryRetention(now: now(), limits: limits) { list in
             (try? JSONEncoder().encode(list).count) ?? 0
         }
-        let result = rules.adding(point, to: points)
+        let result = rules.adding(newPoints, to: points)
         points = result.kept
+        writeCount += 1
         if result.savingStopped { state = .savingStopped }
         return summarised()
     }

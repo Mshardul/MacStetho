@@ -44,10 +44,20 @@ public enum HistoryError: Error, Equatable, Sendable {
     case unreadable
 }
 
+extension HistoryStoring {
+    /// A store that has no cheaper way adds the points one by one.
+    public func append(_ points: [HistoryPoint], limits: HistoryLimits) async throws -> HistorySummary {
+        for point in points { _ = try await append(point, limits: limits) }
+        return await summary()
+    }
+}
+
 /// Keeps the saved checkups.
 public protocol HistoryStoring: Sendable {
     /// Adds a checkup, then applies the limits: old points go first, then the oldest until it fits.
     func append(_ point: HistoryPoint, limits: HistoryLimits) async throws -> HistorySummary
+    /// Adds several points with one rewrite of the store, then applies the limits once.
+    func append(_ points: [HistoryPoint], limits: HistoryLimits) async throws -> HistorySummary
     /// The checkups since this time, oldest first.
     func points(since: Date) async throws -> [HistoryPoint]
     /// What is kept, without reading the points.

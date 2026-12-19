@@ -4,6 +4,7 @@ import SwiftUI
 /// The Processor or Memory page: the processes on the left, the doctor or one process on the right. It only reads.
 struct ResourcePageView: View {
     let content: ResourcePageContent
+    var mute: BackgroundContent.MuteOffer?
     let send: (Command) -> Void
 
     var body: some View {
@@ -46,7 +47,7 @@ struct ResourcePageView: View {
 
     @ViewBuilder private var side: some View {
         if let detail = content.detail {
-            ResourceDetailView(detail: detail)
+            ResourceDetailView(detail: detail, mute: mute, send: send)
         } else {
             DoctorSays(
                 mood: content.mood, speech: Speech(headline: content.advice.title, body: content.advice.text))
@@ -135,9 +136,11 @@ private struct ResourceRowView: View {
     }
 }
 
-/// What is known about the process picked. It offers no action.
+/// What is known about the process picked. The only action it offers is muting its alert, when it has one.
 private struct ResourceDetailView: View {
     let detail: ResourcePageContent.Detail
+    let mute: BackgroundContent.MuteOffer?
+    let send: (Command) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.medium) {
@@ -158,9 +161,19 @@ private struct ResourceDetailView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            if let mute { muteControl(mute) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    @ViewBuilder private func muteControl(_ mute: BackgroundContent.MuteOffer) -> some View {
+        if mute.isMuted {
+            Text(mute.mutedMessage).type(.body, 13).foregroundStyle(Theme.Palette.text)
+            Button("Undo") { send(.undoMute(mute.id)) }.buttonStyle(StethoButtonStyle(isFilled: false))
+        } else {
+            Button("Mute for today") { send(.muteToday(mute.id)) }.buttonStyle(StethoButtonStyle(isFilled: false))
+        }
     }
 
     private func tagView(_ tag: String) -> some View {

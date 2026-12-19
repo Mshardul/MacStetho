@@ -27,7 +27,7 @@ The store is local, encrypted, for the user only, and cleaned up on time. It hol
 
 ## Non-goals
 
-- A background collector, a timed checkup and the menu bar. They are later slices (Menu bar and alerts). This slice records **one point per checkup the user runs**.
+- A background collector, a timed checkup and the menu bar. They are the next slice, [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md), which also adds timed points and the hourly rewrite. This slice records **one point per checkup the user runs**.
 - An "Export history" action or an exports folder in code. Only its rules are written here (*Exports: rules only*).
 - Summarising old points into daily averages. It is needed only when the timed checkup makes the store grow, and the store's protocol leaves room for it.
 - Per-process history for every process. Only the busiest few are kept.
@@ -53,7 +53,7 @@ The store is local, encrypted, for the user only, and cleaned up on time. It hol
 
 Decided with the author, one question at a time.
 
-1. **Where the data comes from.** One point per manual checkup now; a timed checkup while the app is open later. The collector is its own design and would be built twice if built here.
+1. **Where the data comes from.** One point per manual checkup now; a timed checkup while the app is open later. The collector is its own design and would be built twice if built here (now designed in [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md)).
 2. **What a point holds.** Readings plus the busiest 8 processes (name, start time, owning app, processor, memory, port). Chosen over readings only (no per-process growth) and over findings (no numbers to draw). Allows "this server has held 1.1 GB since Tuesday".
 3. **Process identity.** Name plus start time. Chosen over name plus owning app (joins unrelated "node" processes) and over process number plus start time (the number means nothing after a restart, and a second field is not needed).
 4. **Retention.** Age limit with a size cap. A summarising step is deferred.

@@ -52,6 +52,21 @@ final class SavedChoices {
         }
     }
 
+    func setBackground(_ change: @escaping @Sendable (inout BackgroundChoices) -> Void) {
+        enqueue {
+            var changed = self.current
+            change(&changed.background)
+            do {
+                try await self.store.save(changed)
+                self.current = changed
+                self.message = nil
+                self.notice = nil
+            } catch {
+                self.message = "I could not save that, so nothing was changed."
+            }
+        }
+    }
+
     func dismissMessage() {
         message = nil
     }

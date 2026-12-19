@@ -29,6 +29,25 @@ private func withFile(_ body: (URL) async throws -> Void) async throws {
     }
 }
 
+@Test func aFileSavedBeforeBackgroundChecksLoadsWithTheUsualChoices() async throws {
+    try await withFile { file in
+        try Data(#"{"version":1,"moodFollowsMac":true,"keepHistory":true}"#.utf8).write(to: file)
+        let store = PreferenceStore(file: file)
+        let loaded = try await store.load().background
+        #expect(loaded.monitoring == false)
+        #expect(loaded.onboarded == false)
+        #expect(loaded.alertDiskFull && loaded.alertStuckApp)
+        #expect(loaded.mutedUntil.isEmpty)
+        var changed = Preferences()
+        changed.background.monitoring = true
+        changed.background.onboarded = true
+        changed.background.alertStuckApp = false
+        changed.background.mutedUntil = ["disk.full": Date(timeIntervalSince1970: 1_000)]
+        try await store.save(changed)
+        #expect(try await PreferenceStore(file: file).load() == changed)
+    }
+}
+
 @Test(arguments: ["not json", #"{"version":2,"moodFollowsMac":false}"#])
 func aPreferencesFileThatCannotBeReadIsLeftAlone(text: String) async throws {
     try await withFile { file in

@@ -10,6 +10,8 @@ public struct AppSettings: Equatable, Sendable {
     public var memory: MemoryLimits
     /// Limits of the saved history.
     public var history: HistoryLimits
+    /// Limits of the background collector.
+    public var background: BackgroundLimits
     /// Checks that do not run, by id.
     public var disabledChecks: Set<String>
     /// Folders each check searches, by check id.
@@ -21,6 +23,7 @@ public struct AppSettings: Equatable, Sendable {
         processor: ProcessorLimits = .default,
         memory: MemoryLimits = .default,
         history: HistoryLimits = .default,
+        background: BackgroundLimits = .default,
         disabledChecks: Set<String> = [],
         folders: [String: [String]] = [:]
     ) {
@@ -28,6 +31,7 @@ public struct AppSettings: Equatable, Sendable {
         self.processor = processor
         self.memory = memory
         self.history = history
+        self.background = background
         self.disabledChecks = disabledChecks
         self.folders = folders
     }
@@ -50,6 +54,8 @@ public enum SettingsProblem: Equatable, Sendable {
     case invalidMemoryLimits
     /// The history limits in the file make no sense.
     case invalidHistoryLimits
+    /// The background limits in the file make no sense.
+    case invalidBackgroundLimits
     /// Another setting in the file, named by its key, is of the wrong kind.
     case invalidValue(String)
 }
@@ -127,6 +133,14 @@ public struct SettingsLoader: Sendable {
         if let limits = resolved(changes.history, lastWorking.history, .invalidHistoryLimits, &problems) {
             settings.history = limits
         }
+        if let limits = resolved(changes.background, lastWorking.background, .invalidBackgroundLimits, &problems) {
+            settings.background = limits
+        }
+        applyLists(changes, to: &settings, &problems)
+        return LoadedSettings(settings: settings, problems: problems)
+    }
+
+    private func applyLists(_ changes: Changes, to settings: inout AppSettings, _ problems: inout [SettingsProblem]) {
         if let entry = changes.disabledChecks {
             settings.disabledChecks = entry.value ?? []
             if entry.value == nil { problems.append(.invalidValue("disabledChecks")) }
@@ -135,7 +149,6 @@ public struct SettingsLoader: Sendable {
             settings.folders = entry.value ?? [:]
             if entry.value == nil { problems.append(.invalidValue("folders")) }
         }
-        return LoadedSettings(settings: settings, problems: problems)
     }
 
     /// The limits in the file if they make sense, otherwise the last working ones, or the defaults if those
@@ -174,6 +187,7 @@ public struct SettingsLoader: Sendable {
         let processor: Entry<ProcessorFields>?
         let memory: Entry<MemoryFields>?
         let history: Entry<HistoryFields>?
+        let background: Entry<BackgroundFields>?
         let disabledChecks: Entry<Set<String>>?
         let folders: Entry<[String: [String]]>?
     }

@@ -3,8 +3,6 @@ import MacStethoSettings
 
 /// Warns when the startup disk is running out of space.
 public struct DiskSpaceCheck: Check {
-    private static let bytesPerGigabyte = 1_000_000_000.0
-
     private let reader: any DiskSpaceReading
     private let limits: DiskSpaceLimits
 
@@ -66,20 +64,7 @@ public struct DiskSpaceCheck: Check {
     }
 
     private func level(of space: DiskSpace) -> Level? {
-        if isBelow(space, \.serious) { return .serious }
-        if isBelow(space, \.needsAttention) { return .needsAttention }
-        return nil
-    }
-
-    private func isBelow(_ space: DiskSpace, _ limit: KeyPath<Thresholds, Double>) -> Bool {
-        let free = Double(space.freeBytes)
-        if let gigabytes = limits.gigabytes, free < gigabytes[keyPath: limit] * Self.bytesPerGigabyte {
-            return true
-        }
-        if let percent = limits.percent, free * 100 < percent[keyPath: limit] * Double(space.totalBytes) {
-            return true
-        }
-        return false
+        limits.level(freeBytes: space.freeBytes, totalBytes: space.totalBytes)
     }
 
     private func explanation(for level: Level) -> String {

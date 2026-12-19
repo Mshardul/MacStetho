@@ -57,6 +57,22 @@ private let closedPhotoTool = OwnerApp.app(name: "Photo tool", isRunning: false)
     #expect(finding.title.contains("Photo tool"))
 }
 
+@Test func stuckProcessesCarryTheirStartTimeAndFollowTheFindings() {
+    let helper = process("Photo tool helper", number: 1, owner: closedPhotoTool, percent: 97)
+    let sameName = process("Photo tool helper", number: 2, percent: 96)
+    let burst = process("Burst", number: 3, percent: 99)
+    let quiet = process("Burst", number: 3, percent: 2)
+    let system = process("Windowserver", number: 4, isSystem: true, percent: 99)
+    let check = ProcessorCheck(reader: FakeReader(facts: facts([])), limits: .default)
+    let samples = [[helper, sameName, burst, system], [helper, sameName, quiet, system]]
+    let stuck = check.stuckProcesses(in: facts(samples + samples + [samples[0]]))
+    #expect(stuck.count == 1)
+    #expect(stuck.first?.name == "Photo tool helper")
+    #expect(stuck.first?.startedAt == now.addingTimeInterval(-3600))
+    #expect(stuck.first?.ownerName == "Photo tool")
+    #expect(stuck.first?.id.contains("/") == false)
+}
+
 @Test func burstInOneSampleIsNotStuck() async {
     let quiet = process("Photo tool helper", percent: 2)
     let burst = process("Photo tool helper", percent: 97)

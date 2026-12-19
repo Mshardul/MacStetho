@@ -1,3 +1,5 @@
+import MacStethoCollector
+
 /// A page of the side rail.
 public enum Page: String, CaseIterable, Sendable {
     case scan, treat, processor, memory, disk, battery, network, apps, startup, record, settings, about
@@ -55,6 +57,42 @@ public enum Command: Equatable, Sendable {
     /// Deletes every saved checkup and set-aside history file.
     case clearHistory
     case copyReport, saveReport
+    /// A switch of the first-run dialog, before Continue is pressed.
+    case setOnboardingChoice(OnboardingSwitch, Bool)
+    /// Applies the first-run switches, or applies none of them.
+    case finishOnboarding, skipOnboarding
+    /// Turns checking in the background on or off.
+    case setMonitoring(Bool)
+    /// Turns starting at login on or off.
+    case setOpenAtLogin(Bool)
+    /// Makes the menu bar icon grey, or coloured again.
+    case setGreyIcon(Bool)
+    /// Turns one kind of alert on or off.
+    case setAlertType(Problem.Kind, Bool)
+    /// Mutes one problem until tomorrow, takes that back right after, or ends it later in Settings.
+    case muteToday(String)
+    case undoMute(String)
+    case unmute(String)
+    /// The answers to the questions asked as the window closes and at the first serious problem.
+    case answerLoginAtClose(Bool)
+    case dismissCloseNotice
+    case answerAlertsAsk(Bool)
+    /// Opens the page of the problem a notification was about.
+    case openProblem(String)
+    /// What needs the Mac itself, so the app does it: open a pane of System Settings, or quit.
+    case openLoginSettings, openNotificationSettings, quitApp
+
+    /// Whether the background model, not the window's model, handles this command.
+    var isBackground: Bool {
+        switch self {
+        case .setOnboardingChoice, .finishOnboarding, .skipOnboarding, .setMonitoring, .setOpenAtLogin,
+            .setAlertType, .muteToday, .undoMute, .unmute, .answerLoginAtClose, .dismissCloseNotice,
+            .answerAlertsAsk, .openProblem, .setGreyIcon:
+            true
+        default:
+            false
+        }
+    }
 }
 
 /// Where the user is in the app.
@@ -118,6 +156,8 @@ public struct ScreenContent: Equatable, Sendable {
     public let memory: ResourcePageContent
     /// What the Record page's History tab shows.
     public let history: HistoryContent
+    /// What Settings and the one-time dialogs show about checking in the background.
+    public let background: BackgroundContent
 
     /// The window's content from its parts.
     public init(
@@ -126,8 +166,10 @@ public struct ScreenContent: Equatable, Sendable {
         recordTab: RecordTab = .report, settingsTab: SettingsTab = .ignored,
         general: GeneralContent = GeneralContent(), report: String? = nil,
         processor: ResourcePageContent = .notChecked(.processor),
-        memory: ResourcePageContent = .notChecked(.memory), history: HistoryContent = .nothingSaved
+        memory: ResourcePageContent = .notChecked(.memory), history: HistoryContent = .nothingSaved,
+        background: BackgroundContent = .off
     ) {
+        self.background = background
         self.history = history
         self.processor = processor
         self.memory = memory

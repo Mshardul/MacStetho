@@ -67,6 +67,10 @@ public enum Theme {
         public static let water = Color(hex: 0x8FD8FF)
         /// The light in the eyes.
         public static let glint = Color(hex: 0xFFFFFF)
+        /// The fur of the grey menu bar icon.
+        public static let greyFur = Color(hex: 0x8B9097)
+        /// The bow, stethoscope and disc of the grey menu bar icon.
+        public static let greyMint = Color(hex: 0xC3C8CF)
     }
 
     /// Gaps between things.

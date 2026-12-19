@@ -6,11 +6,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var moodFollowsMac: Bool
     /// Whether each completed checkup is saved to the history.
     public var keepHistory: Bool
+    /// The choices about checking in the background.
+    public var background: BackgroundChoices
 
     /// The choices of a user who changed nothing, unless told otherwise.
-    public init(moodFollowsMac: Bool = true, keepHistory: Bool = true) {
+    public init(moodFollowsMac: Bool = true, keepHistory: Bool = true, background: BackgroundChoices = .init()) {
         self.moodFollowsMac = moodFollowsMac
         self.keepHistory = keepHistory
+        self.background = background
     }
 
     /// Reads a file saved before a choice existed: the choice takes its usual value.
@@ -18,6 +21,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         moodFollowsMac = try values.decode(Bool.self, forKey: .moodFollowsMac)
         keepHistory = try values.decodeIfPresent(Bool.self, forKey: .keepHistory) ?? true
+        background = try values.decodeIfPresent(BackgroundChoices.self, forKey: .background) ?? BackgroundChoices()
     }
 }
 
@@ -64,7 +68,8 @@ public struct PreferenceStore: PreferenceStoring {
     public func save(_ preferences: Preferences) async throws {
         _ = try await load()
         let saved = Saved(
-            version: Self.version, moodFollowsMac: preferences.moodFollowsMac, keepHistory: preferences.keepHistory)
+            version: Self.version, moodFollowsMac: preferences.moodFollowsMac, keepHistory: preferences.keepHistory,
+            background: preferences.background)
         try file.write(JSONEncoder().encode(saved))
     }
 
@@ -76,5 +81,6 @@ public struct PreferenceStore: PreferenceStoring {
         let version: Int
         let moodFollowsMac: Bool
         let keepHistory: Bool
+        let background: BackgroundChoices
     }
 }

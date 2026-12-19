@@ -5,6 +5,8 @@ struct StethoButtonStyle: ButtonStyle {
     var isFilled = true
     /// For a button inside the light doctor bubble, where the usual colours would vanish.
     var onLight = false
+    /// Space at each side of the label. The menu bar panel has less room than the window.
+    var sidePadding: CGFloat = 20
 
     func makeBody(configuration: Configuration) -> some View {
         let ink = onLight ? Theme.Palette.textOnLight : Theme.Palette.text
@@ -12,7 +14,8 @@ struct StethoButtonStyle: ButtonStyle {
         return configuration.label
             .type(.display, 13.5, 700)
             .foregroundStyle(isFilled ? paper : ink)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, sidePadding)
+            .lineLimit(1)
             .padding(.vertical, 10)
             .background(isFilled ? ink : .clear, in: RoundedRectangle(cornerRadius: 9))
             .overlay {

@@ -23,10 +23,22 @@ public struct WindowView: View {
             if content.showsCheckList {
                 CheckListDialog { send(.hideCheckList) }
             }
+            dialogs
         }
         .frame(width: Theme.windowSize.width, height: Theme.windowSize.height)
         .background { background }
         .ignoresSafeArea()
+    }
+
+    /// The one-time questions about checking in the background, one at a time.
+    @ViewBuilder private var dialogs: some View {
+        if let onboarding = content.background.onboarding {
+            OnboardingDialog(content: onboarding, send: send)
+        } else if let close = content.background.closeDialog {
+            CloseDialogView(dialog: close, send: send)
+        } else if let ask = content.background.alertsAsk {
+            AlertsAskDialog(ask: ask, send: send)
+        }
     }
 
     private var background: some View {
@@ -87,7 +99,7 @@ public struct WindowView: View {
         if let progress {
             CheckingView(progress: progress)
         } else {
-            ResourcePageView(content: page, send: send)
+            ResourcePageView(content: page, mute: content.background.muteOffer, send: send)
         }
     }
 
@@ -99,7 +111,9 @@ public struct WindowView: View {
         case .memory: resourcePage(content.memory)
         case .record: RecordView(tab: content.recordTab, history: content.history, report: content.report, send: send)
         case .settings:
-            SettingsView(tab: content.settingsTab, general: content.general, ignored: content.ignored, send: send)
+            SettingsView(
+                tab: content.settingsTab, general: content.general, background: content.background,
+                ignored: content.ignored, send: send)
         default: NotBuiltView()
         }
     }

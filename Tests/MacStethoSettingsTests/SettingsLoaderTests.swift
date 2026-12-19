@@ -168,6 +168,33 @@ func oneBadValueDoesNotSpoilTheOthers(entry: String, key: String) throws {
     }
 }
 
+@Test func badBackgroundLimitsFallBackAndAreReported() throws {
+    let working = BackgroundLimits(
+        fastSeconds: 10, normalSeconds: 45, slowSeconds: 200, processReadMinutes: 3, historyMinutes: 10,
+        diskLastsMinutes: 5, stuckLastsMinutes: 15)
+    // Intervals that go the wrong way round take their defaults together; the other fields stay.
+    let wrongWayRound = #"{"version": 1, "background": {"normalSeconds": 40, "fastSeconds": 50, "historyMinutes": 30}}"#
+    try withFile(wrongWayRound) { file in
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(background: working))
+        #expect(loaded.settings.background.fastSeconds == 15)
+        #expect(loaded.settings.background.normalSeconds == 60)
+        #expect(loaded.settings.background.historyMinutes == 30)
+        #expect(loaded.problems == [.invalidBackgroundLimits])
+    }
+    // A block that is not an object takes the last working limits.
+    try withFile(#"{"version": 1, "background": "often"}"#) { file in
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(background: working))
+        #expect(loaded.settings.background == working)
+        #expect(loaded.problems == [.invalidBackgroundLimits])
+    }
+    // No block means the defaults and no problem.
+    try withFile(#"{"version": 1}"#) { file in
+        let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(background: working))
+        #expect(loaded.settings.background == .default)
+        #expect(loaded.problems.isEmpty)
+    }
+}
+
 @Test func senselessLastWorkingLimitsFallBackToTheDefaults() throws {
     try withFile(#"{"version": 1, "diskSpace": {}}"#) { file in
         let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(diskSpace: DiskSpaceLimits()))

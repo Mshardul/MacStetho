@@ -1,7 +1,7 @@
 ---
 role: spec
 created: 2026-12-14
-last_updated: 2026-12-14
+last_updated: 2026-12-19
 status: approved
 ---
 
@@ -24,14 +24,13 @@ Priorities: **Must** and **Good** are for the first public release, **Low** may 
 
 ### Blocked in Group A
 
-An item is ready again when the task it waits on is built. The mood preference, also in Group A, was not blocked and is built.
+An item is ready again when the task it waits on is built. The mood preference, also in Group A, was not blocked and is built. The grey menu bar icon waited on the menu bar item, which is built, so it is built too.
 
 | Item | Waits on | Group |
 |---|---|---|
 | App names by checkbox in the report | Processor: app owning each helper (first check to collect app names) | B |
 | Exports in a separate folder | A consumer of exports (the full report, or outside access). The rules are written in the [History design](2026-12-18-history-design.md); the code waits | B |
-| Grey menu bar icon | Menu bar and alerts: menu bar item | B |
-| Scheduled checkup | Menu bar and alerts: background collector | B |
+| Scheduled checkup | A schedule and a full checkup that runs unattended. The background collector it waited on is built ([Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md)) and takes only light readings | B |
 | Specialist checkups | Processor and Memory: more than one check to choose from | B |
 | Preview; confirmation by risk level; Trash or delete | Disk map and files, or Developer leftovers: the first cleanup | C |
 | Bulk choice without Risky; unrecognised never Safe | the first cleanup, as above | C |
@@ -62,11 +61,14 @@ An item is ready again when the task it waits on is built. The mood preference, 
 
 ### Blocked in Group B
 
-The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. An item is ready again when the task it waits on is built.
+The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md) is built: the menu bar item and panel, the background collector, and alerts for a full disk and a stuck app. An item is ready again when the task it waits on is built.
 
 | Item | Waits on | Group |
 |---|---|---|
 | Processor and Memory: quit and force quit | the treatment flow, with its confirmation by risk level | C |
+| Alert for a new startup item | Startup and background: the list of startup items | B |
+| Alert that an update is ready | Updates and distribution: self-update | E |
+| Mute for today on a disk alert | Disk: a page to mute it from. The Settings switch still silences the whole kind | C |
 
 ## Group C: Disk and apps
 

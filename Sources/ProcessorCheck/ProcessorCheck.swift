@@ -79,6 +79,14 @@ public struct ProcessorCheck: Check {
         return ResourceDetails(rows: rows, takenAt: facts.takenAt)
     }
 
+    /// The processes the findings call stuck, with their start times, for the background collector. It reads
+    /// nothing and follows the same rule as `judge`.
+    public func stuckProcesses(in facts: ProcessSamples) -> [StuckProcess] {
+        flags(in: facts).prefix(Self.mostFindings).filter(\.isStuck).map {
+            StuckProcess(name: $0.process.name, startedAt: $0.process.startedAt, ownerName: ownerName($0.process))
+        }
+    }
+
     private static func isPossible(_ process: ProcessReading) -> Bool {
         process.processorPercent.isFinite && process.processorPercent >= 0
             && process.cpuSeconds.isFinite && process.cpuSeconds >= 0

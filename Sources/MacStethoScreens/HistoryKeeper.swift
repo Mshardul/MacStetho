@@ -55,6 +55,11 @@ final class HistoryKeeper {
         return results.addingFindings(findings, toCheck: "memory")
     }
 
+    /// Lets go of the loaded points while no window needs them. The next `read` loads them again.
+    func release() {
+        points = []
+    }
+
     /// Asks "Clear history?", or stops asking. Nothing is deleted until `clear`.
     func ask(_ asking: Bool) {
         isAskingToClear = asking

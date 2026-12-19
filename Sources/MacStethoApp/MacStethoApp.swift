@@ -1,49 +1,77 @@
 import AppKit
-import DiskSpaceCheck
-import MacStethoHistory
 import MacStethoScreens
 import MacStethoSettings
-import MacStethoSystem
 import MacStethoUI
-import MemoryCheck
-import ProcessorCheck
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Until there is a menu bar item, closing the window quits the app.
+/// Closing the window never quits the app: it keeps checking from the menu bar until the user quits it.
+@MainActor
 private final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    private let windows = WindowCoordinator()
+    private var launchedAtLogin = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let reason = event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+        launchedAtLogin = reason == AEKeyword(keyAELaunchedAsLogInItem)
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        windows.start()
+        Task { @MainActor in
+            await BackgroundHost.shared.start()
+            // Started by the login item: only the menu bar item should appear.
+            if launchedAtLogin { windows.closeAll() }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// The history points held in memory are written before the app quits.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let background = BackgroundHost.shared.background else { return .terminateNow }
+        Task { @MainActor in
+            await background.flush()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
 }
 
 /// The window kept up to date with the model.
 private struct RootView: View {
     private static let permissionSettings = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
 
-    let model: ScanModel
+    let host: BackgroundHost
 
     var body: some View {
         // Each minute, so "Checked 2 minutes ago" stays true.
         TimelineView(.periodic(from: .now, by: 60)) { _ in
-            WindowView(content: model.content(), send: send)
+            WindowView(content: host.scan.content(), send: send)
         }
         .preferredColorScheme(.dark)
-        .task { await model.open() }
+        .task { await host.scan.open() }
+        .onChange(of: host.background?.closeWindowNow ?? false) { _, closeNow in
+            guard closeNow else { return }
+            for window in NSApp.windows where window.styleMask.contains(.titled) { window.close() }
+        }
     }
 
-    /// Does here what needs the Mac itself, and passes the rest to the model.
+    /// Does here what needs the Mac itself, and passes the rest on.
     private func send(_ command: Command) {
         switch command {
         case .allowAccess:
             if let url = URL(string: Self.permissionSettings) { NSWorkspace.shared.open(url) }
         case .copyReport:
-            if let report = model.content().report { copy(report) }
+            if let report = host.scan.content().report { copy(report) }
         case .saveReport:
             // Taken before the panel opens, so what is saved is what was on screen.
-            if let report = model.content().report { save(report) }
+            if let report = host.scan.content().report { save(report) }
         case .showListFile:
             NSWorkspace.shared.activateFileViewerSelecting([IgnoreStore.defaultFile])
         default:
-            model.send(command)
+            host.windowSend(command)
         }
     }
 
@@ -67,39 +95,59 @@ private struct RootView: View {
     }
 }
 
+/// The icon in the menu bar. It also hands the scene's `openWindow` to the host, which needs it to show the window.
+private struct MenuBarIcon: View {
+    let host: BackgroundHost
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        MenuIconView(mood: host.background?.panel().iconMood ?? .content, isGrey: host.background?.iconIsGrey ?? false)
+            .onAppear { host.openWindow = { openWindow(id: "main") } }
+    }
+}
+
+/// The panel under the menu bar icon.
+private struct MenuBarPanel: View {
+    let host: BackgroundHost
+
+    var body: some View {
+        if let background = host.background {
+            MenuPanelView(content: background.panel(), send: host.panelSend)
+                .onAppear { background.panelOpen = true }
+                .onDisappear { background.panelOpen = false }
+        } else {
+            Text("Starting").padding()
+        }
+    }
+}
+
 /// The app: the one place where the screens meet the code that reads the real Mac.
 @main
 struct MacStethoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = ScanModel(
-        settings: { SettingsLoader(file: SettingsLoader.defaultFile).load(lastWorking: $0) },
-        checks: {
-            [
-                DiskSpaceCheck(reader: SystemDiskSpaceReader(), limits: $0.diskSpace),
-                ProcessorCheck(reader: SystemProcessSampler(), limits: $0.processor),
-                MemoryCheck(reader: SystemMemoryReader(), limits: $0.memory),
-            ]
-        },
-        machine: SystemMachineReader(),
-        ignored: IgnoreStore(file: IgnoreStore.defaultFile),
-        preferences: PreferenceStore(file: PreferenceStore.defaultFile),
-        history: EncryptedHistoryFile(folder: EncryptedHistoryFile.defaultFolder, key: KeychainKey()))
+    private let host = BackgroundHost.shared
 
-    /// One window of a fixed size.
+    /// One window of a fixed size, and the menu bar item.
     var body: some Scene {
         Window("MacStetho", id: "main") {
-            RootView(model: model)
+            RootView(host: host)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About MacStetho") { model.send(.select(.about)) }
+                Button("About MacStetho") { host.scan.send(.select(.about)) }
             }
             CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { model.send(.select(.settings)) }
+                Button("Settings…") { host.scan.send(.select(.settings)) }
                     .keyboardShortcut(",", modifiers: .command)
             }
         }
+        MenuBarExtra {
+            MenuBarPanel(host: host)
+        } label: {
+            MenuBarIcon(host: host)
+        }
+        .menuBarExtraStyle(.window)
     }
 }

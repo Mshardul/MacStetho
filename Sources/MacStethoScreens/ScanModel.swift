@@ -27,6 +27,7 @@ public final class ScanModel {
     @ObservationIgnored private var runNumber = 0
     @ObservationIgnored private var ended = 0
     @ObservationIgnored private var askedForSaved = false
+    @ObservationIgnored private var background: BackgroundModel?
 
     let ignored: IgnoreList
     let choices: SavedChoices
@@ -68,8 +69,28 @@ public final class ScanModel {
         await history.read(keepDays: settings.history.keepDays)
     }
 
+    /// Lets the background model handle its own commands, and read this model's choices and last checkup.
+    public func attach(_ background: BackgroundModel) {
+        self.background = background
+    }
+
+    /// Reads what the user chose, once. The window does it when it opens; the menu bar item needs it at launch.
+    public func loadSaved() async {
+        loadSavedOnce()
+        await choices.wait()
+    }
+
+    /// Lets go of what only an open window needs: the saved checkups loaded for the graphs.
+    public func releaseWindowCaches() {
+        history.release()
+    }
+
     /// Does what the user asked. What needs the Mac itself is left to the app.
     public func send(_ command: Command) {
+        if command.isBackground {
+            background?.send(command)
+            return
+        }
         switch command {
         case .start: start()
         case .stop: stop()
@@ -95,13 +116,9 @@ public final class ScanModel {
             general: GeneralContent(
                 moodFollowsMac: follows, keepHistory: choices.current.keepHistory,
                 message: choices.message ?? choices.notice),
-            report: lastRun?.report(machine: machine, list: ignored), processor: processor, memory: memory,
-            history: historyContent)
-    }
-
-    /// Returns when the saved choices have no work left.
-    public func waitForChoices() async {
-        await choices.wait()
+            report: lastRun?.report(machine: machine, list: ignored, app: background?.appCost),
+            processor: processor, memory: memory, history: historyContent,
+            background: background?.windowContent() ?? .off)
     }
 
     /// Returns when no checkup is running.
@@ -109,21 +126,11 @@ public final class ScanModel {
         await run?.value
     }
 
-    /// Returns when the history has no work left.
-    public func waitForHistory() async {
-        await history.wait()
-    }
-
-    /// Returns when the ignore list has no work left.
-    public func waitForList() async {
-        await ignored.wait()
-    }
-
     private func reloadSettings() {
         let loaded = loadSettings(
             LastWorking(
                 diskSpace: settings.diskSpace, processor: settings.processor, memory: settings.memory,
-                history: settings.history))
+                history: settings.history, background: settings.background))
         settings = loaded.settings
         notices = loaded.problems.map(\.notice)
     }

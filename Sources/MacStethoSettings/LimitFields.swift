@@ -38,6 +38,10 @@ extension HistoryLimits: CheckedLimits {
     static var standard: Self { .default }
 }
 
+extension BackgroundLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
 /// Reads fields one at a time, noting when one is present but unusable.
 private struct FieldReader {
     private(set) var hadWrongField = false
@@ -110,6 +114,36 @@ struct HistoryFields: LimitFields {
             minimumPoints: reader.read(minimumPoints, standard.minimumPoints) { (2...50).contains($0) },
             minimumTrendDays: trendDays,
             lookBackDays: lookBack)
+        return finish(limits, reader, lastWorking: lastWorking)
+    }
+}
+
+/// The background block as written in the file.
+struct BackgroundFields: LimitFields {
+    let fastSeconds: Entry<Int>?
+    let normalSeconds: Entry<Int>?
+    let slowSeconds: Entry<Int>?
+    let processReadMinutes: Entry<Int>?
+    let historyMinutes: Entry<Int>?
+    let diskLastsMinutes: Entry<Int>?
+    let stuckLastsMinutes: Entry<Int>?
+
+    func resolve(lastWorking: BackgroundLimits) -> (limits: BackgroundLimits, hadWrongField: Bool) {
+        let standard = BackgroundLimits.default
+        var reader = FieldReader()
+        var fast = reader.read(fastSeconds, standard.fastSeconds) { (5...60).contains($0) }
+        var normal = reader.read(normalSeconds, standard.normalSeconds) { (30...300).contains($0) }
+        var slow = reader.read(slowSeconds, standard.slowSeconds) { (120...1800).contains($0) }
+        if fast > normal || normal > slow {
+            (fast, normal, slow) = (standard.fastSeconds, standard.normalSeconds, standard.slowSeconds)
+            reader.reject()
+        }
+        let limits = BackgroundLimits(
+            fastSeconds: fast, normalSeconds: normal, slowSeconds: slow,
+            processReadMinutes: reader.read(processReadMinutes, standard.processReadMinutes) { (1...30).contains($0) },
+            historyMinutes: reader.read(historyMinutes, standard.historyMinutes) { (5...120).contains($0) },
+            diskLastsMinutes: reader.read(diskLastsMinutes, standard.diskLastsMinutes) { (1...60).contains($0) },
+            stuckLastsMinutes: reader.read(stuckLastsMinutes, standard.stuckLastsMinutes) { (5...120).contains($0) })
         return finish(limits, reader, lastWorking: lastWorking)
     }
 }
