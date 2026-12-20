@@ -1,8 +1,9 @@
+import Foundation
 import MacStethoCollector
 
 /// A page of the side rail.
 public enum Page: String, CaseIterable, Sendable {
-    case scan, treat, processor, memory, disk, battery, network, apps, startup, record, settings, about
+    case scan, treat, processor, memory, processes, disk, battery, network, apps, startup, record, settings, about
 
     /// The name under its icon.
     public var name: String {
@@ -81,6 +82,30 @@ public enum Command: Equatable, Sendable {
     case openProblem(String)
     /// What needs the Mac itself, so the app does it: open a pane of System Settings, or quit.
     case openLoginSettings, openNotificationSettings, quitApp
+    /// Reads the process list again. The Processes page also reads when it is opened.
+    case readProcesses
+    /// Reads the startup list again. The Startup page also reads when it is opened.
+    case readStartup
+    /// Shows the panel for a startup item by its label, or closes it with `nil`.
+    case startupPick(String?)
+    /// Flips a startup item. Switching off from the list asks first, unless its panel was already shown.
+    case startupFlip(id: String, isOn: Bool)
+    /// Answers the question about switching off: yes, or keep it on.
+    case confirmSwitchOff, cancelSwitchOff
+    /// The list shown on the Processes page. The pick stays.
+    case processesView(ProcessesView)
+    /// What was typed in the Processes search box.
+    case processesSearch(String)
+    /// What the Processes lists are sorted by.
+    case processesSort(ProcessesSort)
+    /// Shows the panel for a process by its key, or closes it with `nil`.
+    case processesPick(String?)
+    /// Opens or closes a group of the By app list.
+    case toggleProcessGroup(String)
+    /// Opens Processes, in the All list, on one process by name and start time.
+    case showInProcesses(name: String, startedAt: Date?)
+    /// Opens Processes on its Ports list.
+    case showPorts
 
     /// Whether the background model, not the window's model, handles this command.
     var isBackground: Bool {
@@ -105,6 +130,8 @@ struct Navigation {
     var chosen: String?
     /// The process picked on the Processor or Memory page.
     var picked: String?
+    /// Where the user is on the Processes page.
+    var processes = ProcessesNavigation()
 
     /// Moves as a command says. Commands that do not move are left alone.
     mutating func apply(_ command: Command) {
@@ -112,14 +139,37 @@ struct Navigation {
         case .select(let target):
             page = target
             picked = nil
+            processes.picked = nil
         case .showCheckList, .hideCheckList: showsCheckList = command == .showCheckList
         case .choose(let id): chosen = id
         case .pick(let id): picked = id
         case .recordTab(let tab): recordTab = tab
         case .settingsTab(let tab): settingsTab = tab
         case .seeIgnored: (page, settingsTab) = (.settings, .ignored)
+        default: applyToProcesses(command)
+        }
+    }
+
+    /// The commands of the Processes page, and the two that open it from another page.
+    private mutating func applyToProcesses(_ command: Command) {
+        switch command {
+        case .processesView(let view): processes.view = view
+        case .processesSearch(let query): processes.query = query
+        case .processesSort(let sort): processes.sort = sort
+        case .processesPick(let key): processes.picked = key
+        case .toggleProcessGroup(let id): toggleGroup(id)
+        case .showInProcesses: open(.all)
+        case .showPorts: open(.ports)
         default: break
         }
+    }
+
+    private mutating func open(_ view: ProcessesView) {
+        (page, picked, processes.view, processes.picked) = (.processes, nil, view, nil)
+    }
+
+    private mutating func toggleGroup(_ id: String) {
+        if !processes.openGroups.insert(id).inserted { processes.openGroups.remove(id) }
     }
 }
 
@@ -154,6 +204,10 @@ public struct ScreenContent: Equatable, Sendable {
     public let processor: ResourcePageContent
     /// What the Memory page shows.
     public let memory: ResourcePageContent
+    /// What the Processes page shows.
+    public let processes: ProcessesPageContent
+    /// What the Startup page shows.
+    public let startup: StartupPageContent
     /// What the Record page's History tab shows.
     public let history: HistoryContent
     /// What Settings and the one-time dialogs show about checking in the background.
@@ -166,9 +220,12 @@ public struct ScreenContent: Equatable, Sendable {
         recordTab: RecordTab = .report, settingsTab: SettingsTab = .ignored,
         general: GeneralContent = GeneralContent(), report: String? = nil,
         processor: ResourcePageContent = .notChecked(.processor),
-        memory: ResourcePageContent = .notChecked(.memory), history: HistoryContent = .nothingSaved,
+        memory: ResourcePageContent = .notChecked(.memory), processes: ProcessesPageContent = .notRead,
+        startup: StartupPageContent = .notRead, history: HistoryContent = .nothingSaved,
         background: BackgroundContent = .off
     ) {
+        self.processes = processes
+        self.startup = startup
         self.background = background
         self.history = history
         self.processor = processor
@@ -194,6 +251,8 @@ public struct ScreenContent: Equatable, Sendable {
         case .treat: "Prescription"
         case .processor: processor.title
         case .memory: memory.title
+        case .processes: processes.title
+        case .startup: startup.title
         case .record: recordTab == .report ? "Health report to share" : "Medical record"
         default: page.name
         }

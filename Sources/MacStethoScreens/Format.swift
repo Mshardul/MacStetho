@@ -64,6 +64,11 @@ public enum Format {
         return ""
     }
 
+    /// A count with thousands marked, as "1,340", the same on every Mac.
+    static func count(_ value: Int) -> String {
+        value.formatted(.number.locale(Locale(identifier: "en_US")))
+    }
+
     /// A percent as a whole number with its sign.
     static func percent(_ value: Double) -> String {
         "\(whole(value.rounded()))%"

@@ -30,9 +30,10 @@ MS.facts = (facts) =>
 MS.trendsNote = (head = 'Trends need a few days of notes.', rest = 'Until then I show what is happening now.') =>
   `<div class="card trends-note"><b>${head}</b><span class="u-mute">${rest}</span></div>`;
 
-/* One process picked, point in time only, no actions. f: { title, tag, tone, why, note, items } */
+/* One process picked, point in time only, no actions that change anything. f: { title, tag, tone, why, note, items,
+   extra, links }. extra is more markup under the lines. links are quiet buttons that only move to another page. */
 MS.processDetail = (f) =>
-  `<aside class="card detail"><h2>${f.title}</h2>${f.tag ? `<div class="u-mt-2"><span class="tag u-${f.tone || 'unknown'}">${f.tag}</span></div>` : ''}<p class="u-mute">${f.why}</p>${f.note ? `<p>${f.note}</p>` : ''}${MS.lines(f.items)}</aside>`;
+  `<aside class="card detail"><h2>${f.title}</h2>${f.tag ? `<div class="u-mt-2"><span class="tag u-${f.tone || 'unknown'}">${f.tag}</span></div>` : ''}<p class="u-mute">${f.why}</p>${f.note ? `<p>${f.note}</p>` : ''}${MS.lines(f.items)}${f.extra || ''}${f.links ? `<div class="acts"><div class="act-links is-end">${f.links.join('')}</div></div>` : ''}</aside>`;
 
 /* tiles: { label, value, note, tone } */
 MS.tiles = (tiles) =>

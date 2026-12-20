@@ -136,8 +136,49 @@ private struct ResourceRowView: View {
     }
 }
 
-/// What is known about the process picked. The only action it offers is muting its alert, when it has one.
-private struct ResourceDetailView: View {
+/// A process's line from the saved checkups: a small chart with its caption.
+private struct SeriesView: View {
+    let series: ResourcePageContent.Series
+    private let height: CGFloat = 56
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xsmall) {
+            GeometryReader { proxy in
+                Path { path in
+                    let points = place(width: proxy.size.width)
+                    guard let first = points.first else { return }
+                    path.move(to: first)
+                    for point in points.dropFirst() { path.addLine(to: point) }
+                }
+                .stroke(Theme.Palette.healthy, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            }
+            .frame(height: height)
+            HStack {
+                Text(series.caption)
+                Spacer()
+                Text("Now")
+            }
+            .type(.body, 12)
+            .foregroundStyle(Theme.Palette.textMute)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(series.caption)
+        .accessibilityValue("\(series.values.count) points drawn")
+    }
+
+    /// Oldest at the left, the largest value at the top.
+    private func place(width: CGFloat) -> [CGPoint] {
+        let count = series.values.count
+        return series.values.enumerated().map { index, value in
+            let across = count > 1 ? CGFloat(index) / CGFloat(count - 1) : 0.5
+            return CGPoint(x: across * width, y: height * (1 - CGFloat(min(max(value, 0), 100)) / 100))
+        }
+    }
+}
+
+/// What is known about the process picked. It offers no action on the process: only muting its alert, when it
+/// has one, and quiet links to the Processes page.
+struct ResourceDetailView: View {
     let detail: ResourcePageContent.Detail
     let mute: BackgroundContent.MuteOffer?
     let send: (Command) -> Void
@@ -161,10 +202,40 @@ private struct ResourceDetailView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            if let extra = detail.extra { SeriesView(series: extra) }
             if let mute { muteControl(mute) }
+            if !detail.links.isEmpty { links }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    /// Quiet text buttons at the bottom right, the main one rightmost.
+    private var links: some View {
+        HStack(spacing: Theme.Space.large) {
+            Spacer()
+            ForEach(Array(detail.links.enumerated()), id: \.offset) { _, link in
+                Button(title(link)) { send(command(link)) }
+                    .buttonStyle(.plain)
+                    .type(.body, 13, 600)
+                    .foregroundStyle(Theme.Palette.text)
+                    .underline()
+            }
+        }
+    }
+
+    private func title(_ link: ResourcePageContent.Link) -> String {
+        switch link {
+        case .showInProcesses: "Show in Processes"
+        case .showPorts: "Show ports"
+        }
+    }
+
+    private func command(_ link: ResourcePageContent.Link) -> Command {
+        switch link {
+        case .showInProcesses(let name, let startedAt): .showInProcesses(name: name, startedAt: startedAt)
+        case .showPorts: .showPorts
+        }
     }
 
     @ViewBuilder private func muteControl(_ mute: BackgroundContent.MuteOffer) -> some View {

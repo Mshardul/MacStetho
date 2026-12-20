@@ -6,6 +6,8 @@ public struct AppSettings: Equatable, Sendable {
     public var diskSpace: DiskSpaceLimits
     /// Limits of the processor check.
     public var processor: ProcessorLimits
+    /// Limits of the process list.
+    public var processes: ProcessesLimits
     /// Limits of the memory check.
     public var memory: MemoryLimits
     /// Limits of the saved history.
@@ -21,6 +23,7 @@ public struct AppSettings: Equatable, Sendable {
     public init(
         diskSpace: DiskSpaceLimits = .default,
         processor: ProcessorLimits = .default,
+        processes: ProcessesLimits = .default,
         memory: MemoryLimits = .default,
         history: HistoryLimits = .default,
         background: BackgroundLimits = .default,
@@ -29,6 +32,7 @@ public struct AppSettings: Equatable, Sendable {
     ) {
         self.diskSpace = diskSpace
         self.processor = processor
+        self.processes = processes
         self.memory = memory
         self.history = history
         self.background = background
@@ -50,6 +54,8 @@ public enum SettingsProblem: Equatable, Sendable {
     case invalidDiskLimits
     /// The processor limits in the file make no sense.
     case invalidProcessorLimits
+    /// The process list limits in the file make no sense.
+    case invalidProcessesLimits
     /// The memory limits in the file make no sense.
     case invalidMemoryLimits
     /// The history limits in the file make no sense.
@@ -127,6 +133,9 @@ public struct SettingsLoader: Sendable {
         if let limits = resolved(changes.processor, lastWorking.processor, .invalidProcessorLimits, &problems) {
             settings.processor = limits
         }
+        if let limits = resolved(changes.processes, lastWorking.processes, .invalidProcessesLimits, &problems) {
+            settings.processes = limits
+        }
         if let limits = resolved(changes.memory, lastWorking.memory, .invalidMemoryLimits, &problems) {
             settings.memory = limits
         }
@@ -185,6 +194,7 @@ public struct SettingsLoader: Sendable {
     private struct Changes: Decodable {
         let diskSpace: Entry<DiskSpaceLimits>?
         let processor: Entry<ProcessorFields>?
+        let processes: Entry<ProcessesFields>?
         let memory: Entry<MemoryFields>?
         let history: Entry<HistoryFields>?
         let background: Entry<BackgroundFields>?

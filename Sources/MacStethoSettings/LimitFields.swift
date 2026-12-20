@@ -30,6 +30,10 @@ extension ProcessorLimits: CheckedLimits {
     static var standard: Self { .default }
 }
 
+extension ProcessesLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
 extension MemoryLimits: CheckedLimits {
     static var standard: Self { .default }
 }
@@ -85,6 +89,21 @@ struct ProcessorFields: LimitFields {
         }
         let limits = ProcessorLimits(
             highPercent: high, samples: count, spacingMilliseconds: spacing, leftoverFloorPercent: floor)
+        return finish(limits, reader, lastWorking: lastWorking)
+    }
+}
+
+/// The processes block as written in the file.
+struct ProcessesFields: LimitFields {
+    let maxRows: Entry<Int>?
+    let gapMilliseconds: Entry<Int>?
+
+    func resolve(lastWorking: ProcessesLimits) -> (limits: ProcessesLimits, hadWrongField: Bool) {
+        let standard = ProcessesLimits.default
+        var reader = FieldReader()
+        let limits = ProcessesLimits(
+            maxRows: reader.read(maxRows, standard.maxRows) { (50...5_000).contains($0) },
+            gapMilliseconds: reader.read(gapMilliseconds, standard.gapMilliseconds) { (200...5_000).contains($0) })
         return finish(limits, reader, lastWorking: lastWorking)
     }
 }

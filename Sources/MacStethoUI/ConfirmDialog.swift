@@ -4,6 +4,8 @@ import SwiftUI
 /// A question over a darkened window, with its actions at the bottom right and the main one rightmost.
 struct ConfirmDialog: View {
     let question: HistoryContent.Confirmation
+    /// The doctor's face: attentive for a risky question, overjoyed for a careful one the user is about to act on.
+    var mood: Mood = .attentive
     let confirm: () -> Void
     let cancel: () -> Void
 
@@ -19,7 +21,7 @@ struct ConfirmDialog: View {
     private var dialog: some View {
         VStack(alignment: .leading, spacing: Theme.Space.large) {
             HStack(spacing: Theme.Space.large) {
-                DoctorView(mood: .attentive, size: 76)
+                DoctorView(mood: mood, size: 76)
                 Text(question.title).type(.display, 21, 700).foregroundStyle(Theme.Palette.textBright)
             }
             Text(question.text).type(.body, 14).foregroundStyle(Theme.Palette.textMute)

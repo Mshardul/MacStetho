@@ -1,11 +1,11 @@
 /* The app window: side rail, page title, body, optional dialog on top. */
-MS.iconNames = { home: 'Scan', treat: 'Treat', processor: 'Processor', memory: 'Memory', disk: 'Disk', battery: 'Battery', network: 'Network', apps: 'Apps', startup: 'Startup', record: 'Record', preferences: 'Settings', about: 'About', tick: 'Tick' };
+MS.iconNames = { home: 'Scan', treat: 'Treat', processor: 'Processor', memory: 'Memory', processes: 'Processes', disk: 'Disk', battery: 'Battery', network: 'Network', apps: 'Apps', startup: 'Startup', record: 'Record', preferences: 'Settings', about: 'About', tick: 'Tick' };
 
 /* Three groups from the top (check up, hardware, software); the app's own items stay at the bottom. */
 MS.rail = (active) => {
   const item = (i) => `<span class="rail-item ${i === active ? 'is-on' : ''}">${MS.icon(i, 20)}${MS.iconNames[i]}</span>`;
   const group = (items) => items.map(item).join('');
-  const top = [['home', 'treat'], ['processor', 'memory', 'disk', 'battery', 'network'], ['apps', 'startup']];
+  const top = [['home', 'treat'], ['processor', 'memory', 'processes', 'disk', 'battery', 'network'], ['apps', 'startup']];
   return `<nav class="rail">${top.map(group).join('<i class="rail-line"></i>')}<div class="rail-end">${group(['record', 'preferences', 'about'])}</div></nav>`;
 };
 

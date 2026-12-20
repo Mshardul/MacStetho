@@ -4,6 +4,8 @@ public struct LastWorking: Sendable {
     public var diskSpace: DiskSpaceLimits
     /// Processor limits.
     public var processor: ProcessorLimits
+    /// Process list limits.
+    public var processes: ProcessesLimits
     /// Memory limits.
     public var memory: MemoryLimits
     /// History limits.
@@ -15,12 +17,14 @@ public struct LastWorking: Sendable {
     public init(
         diskSpace: DiskSpaceLimits = .default,
         processor: ProcessorLimits = .default,
+        processes: ProcessesLimits = .default,
         memory: MemoryLimits = .default,
         history: HistoryLimits = .default,
         background: BackgroundLimits = .default
     ) {
         self.diskSpace = diskSpace
         self.processor = processor
+        self.processes = processes
         self.memory = memory
         self.history = history
         self.background = background

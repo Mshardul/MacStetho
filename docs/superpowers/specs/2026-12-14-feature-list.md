@@ -1,7 +1,7 @@
 ---
 role: spec
 created: 2026-12-14
-last_updated: 2026-12-19
+last_updated: 2026-12-20
 status: approved
 ---
 
@@ -28,7 +28,7 @@ An item is ready again when the task it waits on is built. The mood preference, 
 
 | Item | Waits on | Group |
 |---|---|---|
-| App names by checkbox in the report | Processor: app owning each helper (first check to collect app names) | B |
+| App names by checkbox in the report | The checkbox task itself. The app owning each helper is read now (built with [Processes](2026-12-19-processes-design.md)) | B |
 | Exports in a separate folder | A consumer of exports (the full report, or outside access). The rules are written in the [History design](2026-12-18-history-design.md); the code waits | B |
 | Scheduled checkup | A schedule and a full checkup that runs unattended. The background collector it waited on is built ([Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md)) and takes only light readings | B |
 | Specialist checkups | Processor and Memory: more than one check to choose from | B |
@@ -61,12 +61,12 @@ An item is ready again when the task it waits on is built. The mood preference, 
 
 ### Blocked in Group B
 
-The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md) is built: the menu bar item and panel, the background collector, and alerts for a full disk and a stuck app. An item is ready again when the task it waits on is built.
+The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md) is built: the menu bar item and panel, the background collector, and alerts for a full disk and a stuck app. [Processes](2026-12-19-processes-design.md) is built: the Processes page with its By app, All and Ports views, and with it the Processor Good item "ports in use". [Startup](2026-12-20-startup-design.md) is built: the list, the owning app and memory, and a real switch for the user's own launch agents, with instructions for the rest. An item is ready again when the task it waits on is built.
 
 | Item | Waits on | Group |
 |---|---|---|
 | Processor and Memory: quit and force quit | the treatment flow, with its confirmation by risk level | C |
-| Alert for a new startup item | Startup and background: the list of startup items | B |
+| Alert for a new startup item | its own task, and a saved list of items seen before. The list of startup items is built ([Startup](2026-12-20-startup-design.md)) | B |
 | Alert that an update is ready | Updates and distribution: self-update | E |
 | Mute for today on a disk alert | Disk: a page to mute it from. The Settings switch still silences the whole kind | C |
 

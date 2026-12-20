@@ -12,6 +12,8 @@ extension SettingsProblem {
             "The disk limits in your settings file do not make sense. The last working ones are in use."
         case .invalidProcessorLimits:
             "A processor limit in your settings file does not make sense. I used a working one instead."
+        case .invalidProcessesLimits:
+            "A limit for the process list in your settings file does not make sense. I used a working one instead."
         case .invalidMemoryLimits:
             "A memory limit in your settings file does not make sense. I used a working one instead."
         case .invalidHistoryLimits:

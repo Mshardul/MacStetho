@@ -29,7 +29,7 @@
 
   /* First build: point in time only. No graph, no history, no growth, no Quit or Force quit. */
   const later = 'Later: not in the first build.';
-  const serverFirst = { title: 'node', tag: 'Dev server', tone: 'warn', why: 'It is running for 3 days, holding 1.1 GB, on port 3000.', note: 'Nothing here shows whether anything uses it.', items: [['Memory now', '1.1 GB'], ['Running for', '3 days'], ['Port', '3000']] };
+  const serverFirst = { title: 'node', tag: 'Dev server', tone: 'warn', why: 'It is running for 3 days, holding 1.1 GB, on port 3000.', note: 'Nothing here shows whether anything uses it.', items: [['Memory now', '1.1 GB'], ['Running for', '3 days'], ['Port', '3000']], links: [MS.button('Show ports', 'quiet'), MS.button('Show in Processes', 'quiet')] };
   /* Axis: values top to bottom, and times along the bottom. About one time for every 90 px of chart width. */
   const memoryAxis = ['8 GB', '6 GB', '4 GB', '2 GB', '0'];
   const swapAxis = ['4 GB', '3 GB', '2 GB', '1 GB', '0'];

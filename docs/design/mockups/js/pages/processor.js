@@ -19,11 +19,12 @@
   const leftover = { id: 'helper', name: 'Adobe Creative Cloud Helper', note: 'Adobe Creative Cloud is closed', percent: 97, value: '97%', tone: 'warn' };
   const leftoverApps = [leftover, code, slack, ws];
 
-  /* Detail panels */
-  const chromeDetail = { title: 'Google Chrome Helper (Renderer)', why: 'A part of Google Chrome that runs web pages.', note: 'It is using a little now, and that is normal.', items: [['Belongs to', 'Google Chrome'], ['Running since', '08:40'], ['Processor now', '9%'], ['Average since start', '6%']] };
-  const stuckChromeDetail = { title: 'Google Chrome Helper (Renderer)', tag: 'Stuck', tone: 'warn', why: 'A part of Google Chrome that runs web pages.', note: 'It was at a full core in all five of my checks. That drains the battery and warms the Mac.', items: [['Belongs to', 'Google Chrome'], ['Running since', '08:40'], ['Processor now', '97%'], ['Average since start', '64%']] };
-  const systemDetail = { title: 'WindowServer', tag: 'Part of macOS', why: 'It draws everything on your screen.', note: 'I do not touch it. It gets busier with more windows and displays.', items: [['Belongs to', 'macOS'], ['Running since', '08:02'], ['Processor now', '3%'], ['Average since start', '3%']] };
-  const leftoverDetail = { title: 'Adobe Creative Cloud Helper', tag: 'Left behind', tone: 'warn', why: 'A part of Adobe Creative Cloud that kept running after you closed the app.', note: 'It was at a full core in all five of my checks. That drains the battery and warms the Mac.', items: [['Belongs to', 'Adobe Creative Cloud, closed'], ['Running since', '09:12'], ['Processor now', '97%'], ['Average since start', '71%']] };
+  /* Detail panels. Each has a link to the Processes page and nothing that changes anything. */
+  const show = [MS.button('Show in Processes', 'quiet')];
+  const chromeDetail = { title: 'Google Chrome Helper (Renderer)', why: 'A part of Google Chrome that runs web pages.', note: 'It is using a little now, and that is normal.', items: [['Belongs to', 'Google Chrome'], ['Running since', '08:40'], ['Processor now', '9%'], ['Average since start', '6%']], links: show };
+  const stuckChromeDetail = { title: 'Google Chrome Helper (Renderer)', tag: 'Stuck', tone: 'warn', why: 'A part of Google Chrome that runs web pages.', note: 'It was at a full core in all five of my checks. That drains the battery and warms the Mac.', items: [['Belongs to', 'Google Chrome'], ['Running since', '08:40'], ['Processor now', '97%'], ['Average since start', '64%']], links: show };
+  const systemDetail = { title: 'WindowServer', tag: 'Part of macOS', why: 'It draws everything on your screen.', note: 'I do not touch it. It gets busier with more windows and displays.', items: [['Belongs to', 'macOS'], ['Running since', '08:02'], ['Processor now', '3%'], ['Average since start', '3%']], links: show };
+  const leftoverDetail = { title: 'Adobe Creative Cloud Helper', tag: 'Left behind', tone: 'warn', why: 'A part of Adobe Creative Cloud that kept running after you closed the app.', note: 'It was at a full core in all five of my checks. That drains the battery and warms the Mac.', items: [['Belongs to', 'Adobe Creative Cloud, closed'], ['Running since', '09:12'], ['Processor now', '97%'], ['Average since start', '71%']], links: show };
 
   /* Later: history and Quit */
   const calmLine = [22, 18, 30, 24, 20, 26, 21, 19, 28, 23, 22, 23];

@@ -154,6 +154,29 @@
 .tile { display: flex; flex-direction: column; padding: var(--space-2) var(--space-4); }
 .tile b { font-family: var(--font-display); font-weight: 800; font-size: 22px; line-height: 1.2; }
 .split-left > .usage { flex: 0 1 auto; }
+.act-links.is-end { justify-content: flex-end; }
+
+/* Processes: search, grouped list, flat table, port rows */
+.search { display: flex; align-items: center; gap: var(--space-2); flex: none; height: 36px; padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-m); font-size: 13px; }
+.search .icon { color: var(--text-mute); fill: none; stroke: currentColor; flex: none; }
+.plist { min-height: 0; overflow-y: auto; }
+.split-left > .plist { flex: 0 1 auto; }
+.plist-head, .prow { display: grid; gap: var(--space-4); align-items: center; padding: 0 var(--space-5); }
+.plist-groups .plist-head, .plist-groups .prow { grid-template-columns: 1fr 84px 84px; }
+.plist-table .plist-head, .plist-table .prow { grid-template-columns: 1fr 70px 70px 96px; }
+.plist-ports .plist-head, .plist-ports .prow { grid-template-columns: 64px 1fr 96px; }
+.plist-head { height: 34px; font-size: 12px; color: var(--text-mute); border-bottom: 1px solid var(--line-soft); }
+.plist-head .is-sorted { color: var(--text); font-weight: 600; }
+.prow { height: 50px; border-top: 1px solid var(--line-soft); font-size: 13px; }
+.plist-head + .prow { border-top: 0; }
+.prow.is-active { background: rgba(216, 239, 255, 0.1); }
+.prow b { display: block; font-weight: 600; font-size: 14px; }
+.prow small { display: block; font-size: 12px; color: var(--text-mute); }
+.prow .port { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.prow.is-child { padding-left: calc(var(--space-5) + var(--space-5)); background: rgba(216, 239, 255, 0.03); }
+.prow.is-more { height: 36px; grid-template-columns: 1fr; }
+.plist-empty { display: grid; place-items: center; height: 120px; font-size: 13px; }
+.caret { display: inline-block; width: 16px; color: var(--text-mute); }
 
 .facts { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) var(--space-5); font-size: 13px; flex: none; }
 

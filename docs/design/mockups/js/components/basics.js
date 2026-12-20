@@ -4,6 +4,7 @@ MS.iconPaths = {
   treat: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2',
   processor: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
   memory: 'M3 7h18v10H3zM7 11v2M12 11v2M17 11v2',
+  processes: 'M4 6h16M4 12h16M4 18h10M18 16l2 2-2 2',
   disk: 'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6',
   battery: 'M3 8h15v8H3zM21 11v2',
   network: 'M8 5v14M4 9l4-4 4 4M16 19V5M12 15l4 4 4-4',

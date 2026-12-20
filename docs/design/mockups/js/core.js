@@ -8,6 +8,7 @@ MS.pages = [
   { id: 'treat', name: 'Treat', text: 'Picking, consenting, treating and results.' },
   { id: 'processor', name: 'Processor', text: 'What is busy now and over time.' },
   { id: 'memory', name: 'Memory', text: 'What fills it, and quitting.' },
+  { id: 'processes', name: 'Processes', text: 'Every running process, who owns it, what it listens on.' },
   { id: 'disk', name: 'Disk', text: 'Map, big files, what grew, System Data.' },
   { id: 'battery', name: 'Battery', text: 'Capacity, charge and devices.' },
   { id: 'network', name: 'Network', text: 'Who used it.' },

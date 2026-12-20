@@ -82,7 +82,13 @@ extension ResourceSource {
         let mark = tag(row, flagged: isLeftover ? "Left behind" : "Stuck")
         return Detail(
             title: row.name, tag: mark?.text, tagTone: mark?.tone ?? .normal, why: words.why, note: words.note,
-            facts: facts, isSystem: row.isSystem)
+            facts: facts, isSystem: row.isSystem, links: links(row))
+    }
+
+    /// Ways to the Processes page. A forgotten server also gets the Ports list, where it listens.
+    private func links(_ row: ResourceRow) -> [ResourcePageContent.Link] {
+        let process = ResourcePageContent.Link.showInProcesses(name: row.name, startedAt: row.startedAt)
+        return isServer(row) ? [.showPorts, process] : [process]
     }
 
     private func processorWords(_ row: ResourceRow, isLeftover: Bool) -> (why: String, note: String) {
@@ -111,7 +117,7 @@ extension ResourceSource {
         let mark = tag(row, flagged: "Dev server")
         return Detail(
             title: row.name, tag: mark?.text, tagTone: mark?.tone ?? .normal, why: words.why, note: words.note,
-            facts: facts, isSystem: row.isSystem)
+            facts: facts, isSystem: row.isSystem, links: links(row))
     }
 
     private func memoryWords(_ row: ResourceRow, amount: String) -> (why: String, note: String) {

@@ -1,3 +1,4 @@
+import Foundation
 import MacStethoCore
 
 /// What the Processor or Memory page shows. Read only: it holds no action on a process.
@@ -77,6 +78,28 @@ public struct ResourcePageContent: Equatable, Sendable {
         }
     }
 
+    /// A small line of saved numbers under a panel's facts.
+    public struct Series: Equatable, Sendable {
+        /// What the line shows, as "Memory, from my notes".
+        public let caption: String
+        /// The numbers, oldest first, from 0 to 100 of the largest.
+        public let values: [Double]
+
+        /// A line with its caption.
+        public init(caption: String, values: [Double]) {
+            self.caption = caption
+            self.values = values
+        }
+    }
+
+    /// A way from a panel to another page about the same process. It only shows, never acts on it.
+    public enum Link: Equatable, Sendable {
+        /// Opens the Processes page on this process, by name and start time.
+        case showInProcesses(name: String, startedAt: Date?)
+        /// Opens the Processes page on its Ports list.
+        case showPorts
+    }
+
     /// The panel for the process picked. It never offers an action.
     public struct Detail: Equatable, Sendable {
         /// The executable's name.
@@ -93,11 +116,15 @@ public struct ResourcePageContent: Equatable, Sendable {
         public let facts: [Fact]
         /// Whether it is part of macOS.
         public let isSystem: Bool
+        /// The process's line from the saved checkups, if it has one.
+        public let extra: Series?
+        /// Ways to other pages about it. Empty on the Processes page, which already shows it.
+        public let links: [Link]
 
         /// A panel for one process.
         public init(
             title: String, tag: String?, tagTone: Tone = .normal, why: String, note: String, facts: [Fact],
-            isSystem: Bool
+            isSystem: Bool, extra: Series? = nil, links: [Link] = []
         ) {
             self.title = title
             self.tag = tag
@@ -106,6 +133,8 @@ public struct ResourcePageContent: Equatable, Sendable {
             self.note = note
             self.facts = facts
             self.isSystem = isSystem
+            self.extra = extra
+            self.links = links
         }
     }
 

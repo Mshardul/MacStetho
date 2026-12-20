@@ -48,7 +48,8 @@ final class BackgroundHost {
             machine: SystemMachineReader(),
             ignored: IgnoreStore(file: IgnoreStore.defaultFile),
             preferences: PreferenceStore(file: PreferenceStore.defaultFile),
-            history: store)
+            history: store, inventory: SystemProcessInventory(), startupReader: SystemStartupReader(),
+            startupSwitcher: SystemStartupSwitcher())
     }
 
     /// Reads the settings and what the user chose, builds the collector and starts its timer.

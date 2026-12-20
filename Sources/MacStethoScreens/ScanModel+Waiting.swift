@@ -17,6 +17,16 @@ extension ScanModel {
         await history.wait()
     }
 
+    /// Returns when no reading of the process list is going.
+    public func waitForProcesses() async {
+        await processes.wait()
+    }
+
+    /// Returns when no reading or switch of the startup list is going.
+    public func waitForStartup() async {
+        await startup.wait()
+    }
+
     /// Returns when the ignore list has no work left.
     public func waitForList() async {
         await ignored.wait()

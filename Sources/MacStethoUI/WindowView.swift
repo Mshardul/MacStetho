@@ -87,7 +87,16 @@ public struct WindowView: View {
             }
         } else if [.processor, .memory].contains(content.page), progress != nil {
             stopButton
+        } else if let reread {
+            Button("Read again") { send(reread) }.buttonStyle(StethoButtonStyle(isFilled: false))
         }
+    }
+
+    /// What "Read again" asks for, on a page that holds a list it has read.
+    private var reread: Command? {
+        if content.page == .processes, content.processes.state == .ready { return .readProcesses }
+        if content.page == .startup, content.startup.state == .ready { return .readStartup }
+        return nil
     }
 
     private var stopButton: some View {
@@ -109,6 +118,8 @@ public struct WindowView: View {
         case .treat: TreatView(treat: content.treat, send: send)
         case .processor: resourcePage(content.processor)
         case .memory: resourcePage(content.memory)
+        case .processes: ProcessesPageView(content: content.processes, send: send)
+        case .startup: StartupPageView(content: content.startup, send: send)
         case .record: RecordView(tab: content.recordTab, history: content.history, report: content.report, send: send)
         case .settings:
             SettingsView(

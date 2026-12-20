@@ -195,6 +195,20 @@ func oneBadValueDoesNotSpoilTheOthers(entry: String, key: String) throws {
     }
 }
 
+@Test func processesLimitsFallBackFieldByField() throws {
+    try withFile(#"{"version": 1, "processes": {"maxRows": 10, "gapMilliseconds": 500}}"#) { file in
+        let loaded = SettingsLoader(file: file).load()
+        #expect(loaded.settings.processes.maxRows == 1_000)
+        #expect(loaded.settings.processes.gapMilliseconds == 500)
+        #expect(loaded.problems == [.invalidProcessesLimits])
+    }
+    try withFile(#"{"version": 1}"#) { file in
+        let loaded = SettingsLoader(file: file).load()
+        #expect(loaded.settings.processes == .default)
+        #expect(loaded.problems.isEmpty)
+    }
+}
+
 @Test func senselessLastWorkingLimitsFallBackToTheDefaults() throws {
     try withFile(#"{"version": 1, "diskSpace": {}}"#) { file in
         let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(diskSpace: DiskSpaceLimits()))

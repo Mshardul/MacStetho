@@ -32,6 +32,8 @@ public final class ScanModel {
     let ignored: IgnoreList
     let choices: SavedChoices
     let history: HistoryKeeper
+    let processes: ProcessesKeeper
+    let startup: StartupKeeper
     private let engine = CheckupEngine(checks: [])
     private let loadSettings: @Sendable (LastWorking) -> LoadedSettings
     private let makeChecks: @Sendable (AppSettings) -> [any Check]
@@ -48,10 +50,15 @@ public final class ScanModel {
         ignored: any IgnoreStoring,
         preferences: any PreferenceStoring,
         history: any HistoryStoring = InMemoryHistoryStore(),
+        inventory: any ProcessInventory = NoInventory(),
+        startupReader: any StartupReading = NoStartup(),
+        startupSwitcher: any StartupSwitching = NoStartup(),
         minimumCheckingTime: Duration = .seconds(1),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.history = HistoryKeeper(store: history, now: now)
+        processes = ProcessesKeeper(inventory: inventory)
+        startup = StartupKeeper(reader: startupReader, switcher: startupSwitcher, inventory: inventory)
         loadSettings = settings
         makeChecks = checks
         reader = machine
@@ -83,6 +90,8 @@ public final class ScanModel {
     /// Lets go of what only an open window needs: the saved checkups loaded for the graphs.
     public func releaseWindowCaches() {
         history.release()
+        processes.release()
+        startup.release()
     }
 
     /// Does what the user asked. What needs the Mac itself is left to the app.
@@ -97,6 +106,7 @@ public final class ScanModel {
         case .ignore, .stopIgnoring, .retryList, .startNewList: changeIgnoreList(command)
         case .setMoodFollows(let follows): choices.setMoodFollows(follows)
         case .setKeepHistory, .askToClearHistory, .cancelClearHistory, .clearHistory: changeHistory(command)
+        case .readProcesses, .showInProcesses, .showPorts: openProcesses(command)
         default: move(command)
         }
     }
@@ -106,8 +116,14 @@ public final class ScanModel {
         let follows = choices.current.moodFollowsMac
         let processor = resourcePage(.processor)
         let memory = resourcePage(.memory)
+        let processes = processesPage
+        let startup = startupPage
         return ScreenContent(
-            page: navigation.page, phase: phase, subtitle: subtitle(processor: processor, memory: memory),
+            page: navigation.page, phase: phase,
+            subtitle: subtitle(pages: [
+                .processor: processor.subtitle, .memory: memory.subtitle, .processes: processes.subtitle,
+                .startup: startup.subtitle,
+            ]),
             chip: machine?.chip,
             notices: notices + [choices.notice].compactMap { $0 }, showsCheckList: navigation.showsCheckList,
             treat: TreatContent(run: lastRun, list: ignored, chosen: navigation.chosen, moodFollows: follows),
@@ -117,7 +133,8 @@ public final class ScanModel {
                 moodFollowsMac: follows, keepHistory: choices.current.keepHistory,
                 message: choices.message ?? choices.notice),
             report: lastRun?.report(machine: machine, list: ignored, app: background?.appCost),
-            processor: processor, memory: memory, history: historyContent,
+            processor: processor, memory: memory, processes: processes, startup: startup,
+            history: historyContent,
             background: background?.windowContent() ?? .off)
     }
 
@@ -129,8 +146,8 @@ public final class ScanModel {
     private func reloadSettings() {
         let loaded = loadSettings(
             LastWorking(
-                diskSpace: settings.diskSpace, processor: settings.processor, memory: settings.memory,
-                history: settings.history, background: settings.background))
+                diskSpace: settings.diskSpace, processor: settings.processor, processes: settings.processes,
+                memory: settings.memory, history: settings.history, background: settings.background))
         settings = loaded.settings
         notices = loaded.problems.map(\.notice)
     }
@@ -140,11 +157,6 @@ public final class ScanModel {
         askedForSaved = true
         ignored.load()
         choices.load()
-    }
-
-    private func ignore(_ id: String) {
-        guard let found = lastRun?.find(id) else { return }
-        ignored.ignore(found.finding, checkID: found.checkID, date: now())
     }
 
     private func start() {
@@ -207,24 +219,6 @@ public final class ScanModel {
         ignored.reconcile(saved)
     }
 
-    private func changeIgnoreList(_ command: Command) {
-        switch command {
-        case .ignore(let id): ignore(id)
-        case .stopIgnoring(let id): ignored.stopIgnoring(id: id)
-        case .retryList: ignored.load()
-        default: ignored.startNew()
-        }
-    }
-
-    private func changeHistory(_ command: Command) {
-        switch command {
-        case .setKeepHistory(let keep): choices.setKeepHistory(keep)
-        case .askToClearHistory: history.ask(true)
-        case .clearHistory: history.clear(keepDays: settings.history.keepDays)
-        default: history.ask(false)
-        }
-    }
-
     private func show(_ finished: CheckupRun) {
         lastRun = finished
         navigation.picked = nil
@@ -234,10 +228,14 @@ public final class ScanModel {
 
     private func move(_ command: Command) {
         // A message about one page's action would be out of place on the next.
-        if case .select = command {
+        if case .select(let page) = command {
             ignored.dismissMessage()
             choices.dismissMessage()
             history.ask(false)
+            changeProcessesPage(to: page)
+            changeStartupPage(to: page)
+        } else if handleStartup(command) {
+            return
         }
         navigation.apply(command)
     }

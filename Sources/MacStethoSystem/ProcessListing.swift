@@ -54,6 +54,70 @@ enum ProcessListing {
         guard !found.isEmpty else { throw .unavailable }
         return found.map { $0.snapshot(openApps: openApps) }
     }
+
+    /// Every process whose name could be told, including those whose figures were refused.
+    ///
+    /// A refused figure is nil, never 0. A process is left out only when neither its path nor its short name
+    /// can be read.
+    static func entries() throws(ReadError) -> [ProcessEntry] {
+        let places = try LibProc.allProcessNumbers().map { id in
+            (id, LibProc.executablePath(id).flatMap(ExecutablePlace.init(path:)))
+        }
+        let openApps = Set(places.compactMap { $0.1?.mainProgramOf })
+        let found = places.compactMap { id, place -> ProcessEntry? in
+            if let raw = RawProcess(id: id, place: place) {
+                return ProcessEntry(snapshot: raw.snapshot(openApps: openApps))
+            }
+            return ProcessEntry(refused: id, place: place, openApps: openApps)
+        }
+        guard !found.isEmpty else { throw .unavailable }
+        return found
+    }
+
+    /// The app a program belongs to, told from its place and the set of apps whose main program is running.
+    static func owner(of place: ExecutablePlace?, openApps: Set<String>) -> OwnerApp {
+        RawProcess.owner(of: place, openApps: openApps)
+    }
+
+    /// The executable name of a process, never its path. Nil when it cannot be read.
+    static func executableName(_ id: Int32) -> String? {
+        LibProc.executablePath(id).flatMap(ExecutablePlace.init(path:))?.name
+    }
+}
+
+/// One process in the inventory: the snapshot when its figures could be read, and what is known otherwise.
+struct ProcessEntry: Sendable {
+    let id: Int32
+    let startedAt: Date?
+    let name: String
+    let owner: OwnerApp
+    let isSystem: Bool
+    /// The full snapshot, or nil when the process refused its figures.
+    let snapshot: ProcessSnapshot?
+    var memoryBytes: Int64? { snapshot?.memoryBytes }
+
+    fileprivate init(snapshot: ProcessSnapshot) {
+        id = snapshot.id
+        startedAt = snapshot.startedAt
+        name = snapshot.name
+        owner = snapshot.owner
+        isSystem = snapshot.isSystem
+        self.snapshot = snapshot
+    }
+
+    /// A process whose figures were refused, known by its path's name, app and place, or else by its short
+    /// name. Nil when nothing at all can be read.
+    fileprivate init?(refused id: Int32, place: ExecutablePlace?, openApps: Set<String>) {
+        let info = LibProc.bsdInfo(id)
+        let shortName = info.map(RawProcess.shortName).flatMap { $0.isEmpty ? nil : $0 }
+        guard let name = place?.name ?? shortName else { return nil }
+        self.id = id
+        startedAt = info.map(RawProcess.startDate)
+        self.name = name
+        owner = RawProcess.owner(of: place, openApps: openApps)
+        isSystem = place?.isSystem ?? info.map { ExecutablePlace.isSystem(userID: $0.pbi_uid) } ?? false
+        snapshot = nil
+    }
 }
 
 /// A process as libproc gives it, before its app is matched. Never leaves this file.
@@ -70,9 +134,8 @@ private struct RawProcess {
     init?(id: Int32, place: ExecutablePlace?) {
         guard let info = LibProc.bsdInfo(id), let usage = LibProc.usage(id) else { return nil }
         self.id = id
-        startedAt = Date(
-            timeIntervalSince1970: Double(info.pbi_start_tvsec) + Double(info.pbi_start_tvusec) / 1_000_000)
-        shortName = Self.text(info.pbi_name).isEmpty ? Self.text(info.pbi_comm) : Self.text(info.pbi_name)
+        startedAt = Self.startDate(info)
+        shortName = Self.shortName(info)
         userID = info.pbi_uid
         self.place = place
         cpuSeconds = usage.cpuSeconds
@@ -81,16 +144,30 @@ private struct RawProcess {
 
     /// The process with its owner told from the set of apps whose main program is running.
     func snapshot(openApps: Set<String>) -> ProcessSnapshot {
-        let owner: OwnerApp
-        switch place?.app {
-        case .helper(let key, let appName): owner = .app(name: appName, isRunning: openApps.contains(key))
-        case .outside: owner = .none
-        case .unclear, nil: owner = .unknown
-        }
-        return ProcessSnapshot(
-            id: id, startedAt: startedAt, name: place?.name ?? shortName, owner: owner,
+        ProcessSnapshot(
+            id: id, startedAt: startedAt, name: place?.name ?? shortName,
+            owner: Self.owner(of: place, openApps: openApps),
             isSystem: place?.isSystem ?? ExecutablePlace.isSystem(userID: userID), cpuSeconds: cpuSeconds,
             memoryBytes: memoryBytes)
+    }
+
+    /// The app a process belongs to, told from its place and the set of apps whose main program is running.
+    static func owner(of place: ExecutablePlace?, openApps: Set<String>) -> OwnerApp {
+        switch place?.app {
+        case .helper(let key, let appName): .app(name: appName, isRunning: openApps.contains(key))
+        case .outside: .none
+        case .unclear, nil: .unknown
+        }
+    }
+
+    /// When the process started.
+    static func startDate(_ info: proc_bsdinfo) -> Date {
+        Date(timeIntervalSince1970: Double(info.pbi_start_tvsec) + Double(info.pbi_start_tvusec) / 1_000_000)
+    }
+
+    /// The short name libproc gives: its name, or its command name when that is empty.
+    static func shortName(_ info: proc_bsdinfo) -> String {
+        text(info.pbi_name).isEmpty ? text(info.pbi_comm) : text(info.pbi_name)
     }
 
     /// A fixed-size C name, up to its first zero byte.

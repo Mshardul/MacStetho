@@ -1,7 +1,7 @@
 ---
 role: spec
 created: 2026-12-17
-last_updated: 2026-12-17
+last_updated: 2026-12-20
 status: approved
 ---
 
@@ -27,7 +27,7 @@ It also unblocks, later: app names in the shareable report (the first check to c
 
 - Anything over time: processor use over time, swap trend, steady growth, "high for 40 minutes", "idle", "still growing". These wait on **History** (Group B, built next). **Update:** History is now built, see the [History design](2026-12-18-history-design.md). It adds the graphs, the swap trend and steady growth. "High for 40 minutes", "idle" and "still growing" stay out.
 - Quit and force quit, and any button that implies them. They come as their own slice, with their own confirmation, after the shared treatment flow is agreed.
-- Ports in use (Good), pausing apps (Low), the Processes page, the menu bar.
+- Ports in use (Good), pausing apps (Low), the Processes page, the menu bar. **Update:** the Processes page and ports in use are designed and built in the [Processes design](2026-12-19-processes-design.md). The menu bar is built ([Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md)). Pausing apps stays out.
 - The "app names" checkbox in the shareable report. This slice only makes the names available.
 
 ## Anti-goals

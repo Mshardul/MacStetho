@@ -19,6 +19,22 @@ extension ScanModel {
             moodFollows: choices.current.moodFollowsMac, graph: graph(for: page))
     }
 
+    /// The Processes page from the reading held, the last checkup's leftover findings and the saved checkups.
+    var processesPage: ProcessesPageContent {
+        let prefix = "processor.leftover."
+        let ids = (lastRun?.findings ?? []).map(\.id).filter { $0.hasPrefix(prefix) }
+        let leftovers = Set(ids.map { String($0.dropFirst(prefix.count)) })
+        return ProcessesContent.page(
+            snapshot: processes.snapshot, phase: processes.phase, navigation: navigation.processes,
+            limits: settings.processes, now: now(), leftovers: leftovers, history: history.points,
+            historyLimits: settings.history)
+    }
+
+    /// The Startup page from the reading held.
+    var startupPage: StartupPageContent {
+        StartupContent.page(snapshot: startup.snapshot, phase: startup.phase, state: startup.state)
+    }
+
     var historyContent: HistoryContent {
         HistoryContent(
             keeper: history, keep: choices.current.keepHistory, limits: settings.history, now: now(),
@@ -35,11 +51,11 @@ extension ScanModel {
         return graph.saying(message)
     }
 
-    func subtitle(processor: ResourcePageContent, memory: ResourcePageContent) -> String {
-        switch navigation.page {
+    /// The line under the title: the page's own if `pages` holds one (the pages that read a list), else a fixed one.
+    func subtitle(pages: [Page: String]) -> String {
+        if let own = pages[navigation.page] { return own }
+        return switch navigation.page {
         case .scan: scanSubtitle
-        case .processor: processor.subtitle
-        case .memory: memory.subtitle
         case .treat: "What the last checkup found."
         case .record where navigation.recordTab == .report:
             "This is the exact text. File, folder, project, tab and site names are never in it."

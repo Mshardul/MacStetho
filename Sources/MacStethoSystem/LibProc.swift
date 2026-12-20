@@ -51,16 +51,26 @@ enum LibProc {
         return String(bytes: buffer.prefix(Int(length)), encoding: .utf8)
     }
 
+    /// The process's parent number.
+    static func parentID(_ id: Int32) -> Int32? {
+        bsdInfo(id).map { Int32(bitPattern: $0.pbi_ppid) }
+    }
+
     /// The TCP ports the process listens on, smallest first. Empty when they cannot be read.
     static func listeningPorts(_ id: Int32) -> [Int] {
+        readableListeningPorts(id) ?? []
+    }
+
+    /// The same, but nil when the process's files cannot be read, so "none" and "not shown" differ.
+    static func readableListeningPorts(_ id: Int32) -> [Int]? {
         let needed = proc_pidinfo(id, PROC_PIDLISTFDS, 0, nil, 0)
-        guard needed > 0 else { return [] }
+        guard needed > 0 else { return needed == 0 ? [] : nil }
         let stride = MemoryLayout<proc_fdinfo>.stride
         var files = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(needed) / stride + 8)
         let filled = files.withUnsafeMutableBytes {
             proc_pidinfo(id, PROC_PIDLISTFDS, 0, $0.baseAddress, Int32($0.count))
         }
-        guard filled > 0 else { return [] }
+        guard filled > 0 else { return nil }
         let sockets = files.prefix(Int(filled) / stride).filter { $0.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) }
         return Set(sockets.compactMap { listeningPort(id, file: $0.proc_fd) }).sorted()
     }
