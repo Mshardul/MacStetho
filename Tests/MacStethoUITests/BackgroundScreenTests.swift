@@ -45,7 +45,9 @@ private func alertRows(disk: Bool = true, stuck: Bool = true) -> [BackgroundCont
     [
         .init(kind: .diskFull, name: "Disk almost full", note: "Saving files may start to fail.", isOn: disk),
         .init(kind: .stuckApp, name: "An app is stuck", note: "High processor use that does not stop.", isOn: stuck),
-        .init(kind: nil, name: "Something new starts with your Mac", note: "Not built yet.", isOn: false),
+        .init(
+            kind: .newStartup, name: "Something new starts with your Mac", note: "A new login or background item.",
+            isOn: true),
         .init(kind: nil, name: "A new version is ready", note: "Not built yet.", isOn: false),
     ]
 }

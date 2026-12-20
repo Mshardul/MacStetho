@@ -61,12 +61,11 @@ An item is ready again when the task it waits on is built. The mood preference, 
 
 ### Blocked in Group B
 
-The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md) is built: the menu bar item and panel, the background collector, and alerts for a full disk and a stuck app. [Processes](2026-12-19-processes-design.md) is built: the Processes page with its By app, All and Ports views, and with it the Processor Good item "ports in use". [Startup](2026-12-20-startup-design.md) is built: the list, the owning app and memory, and a real switch for the user's own launch agents, with instructions for the rest. An item is ready again when the task it waits on is built.
+The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md) is built: the menu bar item and panel, the background collector, and alerts for a full disk and a stuck app. [Processes](2026-12-19-processes-design.md) is built: the Processes page with its By app, All and Ports views, and with it the Processor Good item "ports in use". [Startup](2026-12-20-startup-design.md) is built: the list, the owning app and memory, and a real switch for the user's own launch agents, with instructions for the rest. [New startup-item alert](2026-12-20-startup-alert-design.md) is built: a background read, a saved list of items seen switched on, and one notification per newly switched-on item. An item is ready again when the task it waits on is built.
 
 | Item | Waits on | Group |
 |---|---|---|
 | Processor and Memory: quit and force quit | the treatment flow, with its confirmation by risk level | C |
-| Alert for a new startup item | its own task, and a saved list of items seen before. The list of startup items is built ([Startup](2026-12-20-startup-design.md)) | B |
 | Alert that an update is ready | Updates and distribution: self-update | E |
 | Mute for today on a disk alert | Disk: a page to mute it from. The Settings switch still silences the whole kind | C |
 

@@ -9,7 +9,7 @@ import Testing
 private let gigabyte: Int64 = 1_000_000_000
 
 /// What the made-up Mac reads and does. One test at a time uses it, on one task.
-private final class Fakes: @unchecked Sendable {
+final class Fakes: @unchecked Sendable {
     var now = Date(timeIntervalSince1970: 1_800_000_000)
     var freeBytes: Int64? = 200 * gigabyte
     var samples = 0
@@ -63,7 +63,7 @@ private struct FakePermission: AlertPermissionControlling {
     }
 }
 
-private struct Setup {
+struct Setup {
     let scan: ScanModel
     let background: BackgroundModel
     let fakes: Fakes
@@ -72,7 +72,7 @@ private struct Setup {
 }
 
 @MainActor
-private func setUp(
+func setUp(
     _ fakes: Fakes = Fakes(), preferences: FakePreferences = FakePreferences(), mood: Bool = true
 ) async -> Setup {
     let rules = AlertRules()
@@ -95,7 +95,7 @@ private func setUp(
 }
 
 @MainActor
-private func choose(_ setup: Setup, _ commands: Command...) async {
+func choose(_ setup: Setup, _ commands: Command...) async {
     for command in commands { setup.scan.send(command) }
     await setup.background.wait()
 }
@@ -122,6 +122,7 @@ private func run(_ setup: Setup, minutes: Int, context: CollectorContext = Colle
     #expect(setup.fakes.permissionRequests == 1)
     let choices = await saved(setup)
     #expect(choices.monitoring && choices.onboarded && choices.alertDiskFull && choices.alertStuckApp)
+    #expect(choices.alertNewStartup)
     #expect(setup.scan.content().background.onboarding == nil)
 }
 

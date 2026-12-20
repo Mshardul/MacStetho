@@ -87,7 +87,9 @@ public final class BackgroundModel {
         context.recording = monitoring
         base = context
         collected = await collector.tick(at: now(), context: context)
-        if !collected.problems.isEmpty, permission == .notAsked, !background.askedAlertsAtProblem {
+        if !collected.problems.isEmpty || collected.newStartupAlerted, permission == .notAsked,
+            !background.askedAlertsAtProblem
+        {
             asksAboutAlerts = true
         }
         return collected.nextInterval

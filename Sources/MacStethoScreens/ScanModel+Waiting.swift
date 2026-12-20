@@ -25,6 +25,7 @@ extension ScanModel {
     /// Returns when no reading or switch of the startup list is going.
     public func waitForStartup() async {
         await startup.wait()
+        applyPendingStartupPick()
     }
 
     /// Returns when the ignore list has no work left.

@@ -167,3 +167,84 @@ private func opened(
         }
     }
 }
+
+@MainActor @Test func clickingANewStartupAlertPicksThatItem() async {
+    let model = makeModel()
+    await model.open()
+    model.openStartup(picking: photo)
+    await model.waitForStartup()
+    #expect(model.content().page == .startup)
+    #expect(model.content().startup.selected == photo)
+}
+
+@MainActor @Test func aClickPicksTheItemWhenTheReadEndsWithoutATestWait() async {
+    let model = makeModel()
+    await model.open()
+    model.openStartup(picking: photo)
+    for _ in 0..<50 {
+        if model.content().startup.selected == photo { break }
+        await Task.yield()
+    }
+    #expect(model.content().startup.state == .ready)
+    #expect(model.content().startup.selected == photo)
+}
+
+@MainActor @Test func aClickAfterTheWindowClosedReadsAgainAndPicks() async {
+    let model = makeModel()
+    await model.open()
+    model.send(.select(.startup))
+    await model.waitForStartup()
+    model.releaseWindowCaches()
+    #expect(model.content().page == .startup)
+    #expect(model.content().startup.state == .notRead)
+    model.openStartup(picking: photo)
+    for _ in 0..<50 {
+        if model.content().startup.selected == photo { break }
+        await Task.yield()
+    }
+    #expect(model.content().startup.state == .ready)
+    #expect(model.content().startup.selected == photo)
+}
+
+@MainActor @Test func clickingWhenTheItemIsGonePicksNothing() async {
+    let model = makeModel(startup: FakeStartup(items: madeUpStartupItems().filter { $0.id != photo }))
+    await model.open()
+    model.openStartup(picking: photo)
+    await model.waitForStartup()
+    #expect(model.content().startup.state == .ready)
+    #expect(model.content().startup.selected == nil)
+}
+
+@MainActor @Test func clickingWhenTheReadFailsPicksNothing() async {
+    let startup = FakeStartup()
+    await startup.fail(read: .unavailable)
+    let model = makeModel(startup: startup)
+    await model.open()
+    model.openStartup(picking: photo)
+    await model.waitForStartup()
+    #expect(model.content().startup.state == .couldNotCheck(.unavailable))
+    #expect(model.content().startup.selected == nil)
+}
+
+@MainActor @Test func clickingAnItemThatIsOffStillPicksIt() async {
+    let off = StartupItem(
+        id: photo, name: "photoupdater", owner: .app(name: "Photo tool", isRunning: false), source: .user,
+        isOn: false, programExists: true, executableName: "photoupdater")
+    let model = makeModel(startup: FakeStartup(items: [off]))
+    await model.open()
+    model.openStartup(picking: photo)
+    await model.waitForStartup()
+    #expect(model.content().startup.selected == photo)
+}
+
+@MainActor @Test func aLabelWithDotsIsTheOnePicked() async {
+    let dotted = "com.example.photo.updater"
+    let item = StartupItem(
+        id: dotted, name: "updater", owner: .app(name: "Photo tool", isRunning: false), source: .user, isOn: true,
+        programExists: true, executableName: "updater")
+    let model = makeModel(startup: FakeStartup(items: [item]))
+    await model.open()
+    model.openStartup(picking: dotted)
+    await model.waitForStartup()
+    #expect(model.content().startup.selected == dotted)
+}

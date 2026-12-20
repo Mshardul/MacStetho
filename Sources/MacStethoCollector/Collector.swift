@@ -35,6 +35,8 @@ public struct CollectorState: Equatable, Sendable {
     public var lastLight: LightSample?
     /// The problems that have lasted long enough.
     public var problems: [Problem] = []
+    /// Whether this tick delivered a new-startup alert.
+    public var newStartupAlerted = false
     /// How long to wait before the next tick. Nil while the Mac sleeps.
     public var nextInterval: Duration?
     /// Whether the app slowed itself down to stay within its budget.
@@ -47,7 +49,8 @@ public struct CollectorState: Equatable, Sendable {
     /// A state. Nothing is known until the collector has ticked.
     public init(
         lastLight: LightSample? = nil, problems: [Problem] = [], nextInterval: Duration? = nil,
-        slowedByGovernor: Bool = false, ownMemoryBytes: Int64? = nil, ownProcessorPercentLastHour: Double? = nil
+        slowedByGovernor: Bool = false, ownMemoryBytes: Int64? = nil, ownProcessorPercentLastHour: Double? = nil,
+        newStartupAlerted: Bool = false
     ) {
         self.lastLight = lastLight
         self.problems = problems
@@ -55,6 +58,7 @@ public struct CollectorState: Equatable, Sendable {
         self.slowedByGovernor = slowedByGovernor
         self.ownMemoryBytes = ownMemoryBytes
         self.ownProcessorPercentLastHour = ownProcessorPercentLastHour
+        self.newStartupAlerted = newStartupAlerted
     }
 }
 
@@ -73,12 +77,16 @@ public actor Collector {
     private let ownCost: any OwnCostReader
     private let muted: @Sendable () -> [String: Date]
     private let enabled: @Sendable () -> Set<Problem.Kind>
+    private let startup: any StartupReading
+    private let seen: any StartupSeenStoring
     private var judge: ProblemJudge
     private var ledger = AlertLedger()
     private var governor = Governor()
     private var settings: AppSettings
     private var state = CollectorState()
     private var lastRead: Date?
+    private var lastStartupRead: Date?
+    private var newStartupAlerted = false
     private var lastPoint: Date?
     private var lastFlush: Date?
     private var buffer: [HistoryPoint] = []
@@ -87,7 +95,8 @@ public actor Collector {
     public init(
         sampler: any LightSampling, processes: any ProcessSampling, store: any HistoryStoring,
         deliverer: any AlertDelivering, ownCost: any OwnCostReader, judge: ProblemJudge, settings: AppSettings,
-        muted: @escaping @Sendable () -> [String: Date], enabled: @escaping @Sendable () -> Set<Problem.Kind>
+        muted: @escaping @Sendable () -> [String: Date], enabled: @escaping @Sendable () -> Set<Problem.Kind>,
+        startup: any StartupReading = NoStartupList(), seen: any StartupSeenStoring = InMemoryStartupSeenStore()
     ) {
         self.sampler = sampler
         self.processes = processes
@@ -98,6 +107,8 @@ public actor Collector {
         self.settings = settings
         self.muted = muted
         self.enabled = enabled
+        self.startup = startup
+        self.seen = seen
     }
 
     /// Uses new settings from the next tick.
@@ -129,8 +140,57 @@ public actor Collector {
         if let samples { judge.note(samples) }
         if pointDue { addPoint(light, samples, at: now) }
         if buffer.count >= Self.largestBuffer || flushIsDue(now) { await flushHistory(at: now) }
+        newStartupAlerted = false
+        if !governed { await checkStartup(at: now) }
         await alert(at: now)
         return finish(light, context: context, governed: governed, now: now)
+    }
+
+    /// Reads the startup list on its own beat, records items seen switched on, and alerts for new ones.
+    private func checkStartup(at now: Date) async {
+        let gap = Double(settings.background.startupReadMinutes * 60)
+        if let last = lastStartupRead, now.timeIntervalSince(last) < gap { return }
+        lastStartupRead = now
+        let loaded: StartupSeen?
+        do {
+            loaded = try await seen.load()
+        } catch {
+            return
+        }
+        let snapshot: StartupSnapshot
+        do {
+            snapshot = try await startup.items()
+        } catch {
+            return
+        }
+        let switchedOn = snapshot.items.filter(\.isOn)
+        if loaded == nil {
+            try? await seen.save(StartupSeen(baselineTaken: true, labelsOn: Set(switchedOn.map(\.id))))
+            return
+        }
+        guard var current = loaded else { return }
+        let due = switchedOn.filter { !current.labelsOn.contains($0.id) }.sorted { $0.id < $1.id }
+        current.labelsOn.formUnion(due.map(\.id))
+        current.baselineTaken = true
+        do {
+            try await seen.save(current)
+        } catch {
+            return
+        }
+        await deliverNewStartup(due, at: now)
+    }
+
+    private func deliverNewStartup(_ due: [StartupItem], at now: Date) async {
+        guard enabled().contains(.newStartup) else { return }
+        for item in due {
+            let owner: String?
+            if case .app(let name, _) = item.owner { owner = name } else { owner = nil }
+            await deliverer.deliver(
+                Problem(
+                    id: Problem.newStartupPrefix + item.id, kind: .newStartup, subject: item.name, since: now,
+                    ownerName: owner, startupSource: item.source))
+            newStartupAlerted = true
+        }
     }
 
     /// Writes the buffered points in one rewrite. A store that is not available keeps them for the next try.
@@ -189,7 +249,8 @@ public actor Collector {
         if governed { next = .seconds(background.slowSeconds) }
         state = CollectorState(
             lastLight: light, problems: judge.problems(at: now), nextInterval: next, slowedByGovernor: governed,
-            ownMemoryBytes: governor.residentBytes, ownProcessorPercentLastHour: governor.lastHourPercent)
+            ownMemoryBytes: governor.residentBytes, ownProcessorPercentLastHour: governor.lastHourPercent,
+            newStartupAlerted: newStartupAlerted)
         return state
     }
 }

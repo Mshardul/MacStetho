@@ -28,7 +28,7 @@ A checkup the user has to start cannot say that the disk filled overnight or tha
 ## Non-goals
 
 - A scheduled **full** checkup. The collector reads light counters and a short process list; it does not run the engine on a timer. (Feature list: *Scheduled checkup*, still Low priority.)
-- Alerts for a new startup item and for a new MacStetho version. Their sources (Startup page, self-update) are not built. Their rows in Settings say "Not built yet".
+- Alerts for a new MacStetho version. Self-update is not built. Its row in Settings says "Not built yet". The new startup-item alert is built in [New startup-item alert](2026-12-20-startup-alert-design.md).
 - Alert actions on the notification, an own alert sound, and pausing apps. The design doc forbids buttons on notifications; every decision is taken in the app.
 - A separate helper process or login item that outlives the app (see *Approaches*).
 - Network, battery and temperature trends. Their checks are later slices.
@@ -118,7 +118,7 @@ A point is saved every `historyMinutes` (default 15), built from the last light 
 - **One alert per problem.** The ledger records that a problem has alerted. It alerts again only after the problem has cleared and returned.
 - **Mute for today** mutes one problem id until the next local midnight, set from that problem's page in the app (the alert's click-through). It is stored with the other saved choices, expires by itself, shows in Settings under *Muted for today* with **Unmute**, and has **Undo** right after it is set. A muted problem still shows in the panel and the app; only the notification is skipped.
 - **A cleared and returned problem** gets a new alert even if it was muted earlier today, because the mute was for that occurrence. (My call.)
-- The alert type's switch in Settings stops all alerts of that type. A type with no source built (new startup item, new version) shows "Not built yet" in place of its switch.
+- The alert type's switch in Settings stops all alerts of that type. A type with no source built (new version) shows "Not built yet" in place of its switch. The new startup-item alert is built in [New startup-item alert](2026-12-20-startup-alert-design.md).
 - **Delivery:** a macOS notification with the doctor's picture in the matching mood, title and text from `AlertWords`, and only an alert id in its payload. No action buttons, standard sound. macOS applies Do Not Disturb and Focus. Clicking opens MacStetho at that problem's page; if the problem is gone, the page opens in its normal state and its usual words apply.
 - **Permission** is asked through macOS only after the user said yes in the app (onboarding, or the in-the-moment question). If macOS refuses, Settings shows the *Alerts blocked by macOS* message and the panel carries the problem.
 
@@ -190,7 +190,7 @@ How the status item and panel are hosted (SwiftUI `MenuBarExtra` or AppKit), how
 
 ## Calls made without the user (check these)
 
-1. **Two alert types now, two later** (decided with the author). Disk almost full and stuck app are built; the other two Settings rows show "Not built yet" instead of a switch. This differs from the approved mockup, which shows four live switches.
+1. **Two alert types now, two later** (decided with the author). Disk almost full and stuck app were built first. The new startup-item alert is now built in [New startup-item alert](2026-12-20-startup-alert-design.md). The new-version row still shows "Not built yet".
 2. **Panel rows for unbuilt checks** (Battery, Network) say "Not built yet" with no verdict.
 3. **Cadence defaults:** 15 s, 60 s, 300 s, process read every 5 minutes, History point every 15 minutes.
 4. **Lasting defaults:** disk 10 minutes, stuck app 20 minutes (the mockup's wording).

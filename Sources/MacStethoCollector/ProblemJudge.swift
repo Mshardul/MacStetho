@@ -6,24 +6,36 @@ import MacStethoSettings
 public struct Problem: Equatable, Sendable, Identifiable {
     /// What kind of problem it is.
     public enum Kind: Sendable, Hashable {
-        case diskFull, stuckApp
+        case diskFull, stuckApp, newStartup
     }
+
+    /// The prefix of a new-startup problem id. The item's label follows it.
+    public static let newStartupPrefix = "startup.new."
 
     /// A stable id. It holds a name and a time, never a path.
     public let id: String
     /// What kind of problem it is.
     public let kind: Kind
-    /// The app's name for a stuck app.
+    /// The app's name for a stuck app, or the startup item's display name.
     public let subject: String?
     /// When it started.
     public let since: Date
+    /// The owning app's name, when the startup item belongs to one.
+    public let ownerName: String?
+    /// Where the startup item was found.
+    public let startupSource: StartupSource?
 
     /// A problem.
-    public init(id: String, kind: Kind, subject: String?, since: Date) {
+    public init(
+        id: String, kind: Kind, subject: String?, since: Date, ownerName: String? = nil,
+        startupSource: StartupSource? = nil
+    ) {
         self.id = id
         self.kind = kind
         self.subject = subject
         self.since = since
+        self.ownerName = ownerName
+        self.startupSource = startupSource
     }
 }
 

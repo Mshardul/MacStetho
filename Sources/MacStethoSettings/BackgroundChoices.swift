@@ -16,6 +16,8 @@ public struct BackgroundChoices: Codable, Equatable, Sendable {
     public var alertDiskFull: Bool
     /// Whether to alert when an app is stuck.
     public var alertStuckApp: Bool
+    /// Whether to alert when a startup item is first seen switched on.
+    public var alertNewStartup: Bool
     /// Problems muted until a time, by problem id.
     public var mutedUntil: [String: Date]
     /// Whether the menu bar icon is grey instead of coloured. The mood dot keeps its colour.
@@ -25,7 +27,8 @@ public struct BackgroundChoices: Codable, Equatable, Sendable {
     public init(
         monitoring: Bool = false, onboarded: Bool = false, askedLoginAtClose: Bool = false,
         askedAlertsAtProblem: Bool = false, closeNoticeShown: Bool = false, alertDiskFull: Bool = true,
-        alertStuckApp: Bool = true, mutedUntil: [String: Date] = [:], greyIcon: Bool = false
+        alertStuckApp: Bool = true, alertNewStartup: Bool = true, mutedUntil: [String: Date] = [:],
+        greyIcon: Bool = false
     ) {
         self.greyIcon = greyIcon
         self.monitoring = monitoring
@@ -35,6 +38,7 @@ public struct BackgroundChoices: Codable, Equatable, Sendable {
         self.closeNoticeShown = closeNoticeShown
         self.alertDiskFull = alertDiskFull
         self.alertStuckApp = alertStuckApp
+        self.alertNewStartup = alertNewStartup
         self.mutedUntil = mutedUntil
     }
 
@@ -49,6 +53,7 @@ public struct BackgroundChoices: Codable, Equatable, Sendable {
         closeNoticeShown = try values.decodeIfPresent(Bool.self, forKey: .closeNoticeShown) ?? false
         alertDiskFull = try values.decodeIfPresent(Bool.self, forKey: .alertDiskFull) ?? true
         alertStuckApp = try values.decodeIfPresent(Bool.self, forKey: .alertStuckApp) ?? true
+        alertNewStartup = try values.decodeIfPresent(Bool.self, forKey: .alertNewStartup) ?? true
         mutedUntil = try values.decodeIfPresent([String: Date].self, forKey: .mutedUntil) ?? [:]
         greyIcon = try values.decodeIfPresent(Bool.self, forKey: .greyIcon) ?? false
     }

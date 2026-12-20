@@ -83,7 +83,8 @@ final class BackgroundHost {
             deliverer: AppAlertDelivery(
                 notifications: notifications, latest: latest, moodFollows: { scan.moodFollowsMac }),
             ownCost: SystemOwnCost(), judge: judge, settings: settings, muted: { rules.muted() },
-            enabled: { rules.enabled() })
+            enabled: { rules.enabled() }, startup: SystemStartupReader(),
+            seen: StartupSeenStore(file: StartupSeenStore.defaultFile))
         return BackgroundModel(
             scan: scan, collector: collector, rules: rules, login: AppLogin(),
             permissions: AppPermission(notifications: notifications))

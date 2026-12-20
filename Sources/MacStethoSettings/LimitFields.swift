@@ -146,6 +146,7 @@ struct BackgroundFields: LimitFields {
     let historyMinutes: Entry<Int>?
     let diskLastsMinutes: Entry<Int>?
     let stuckLastsMinutes: Entry<Int>?
+    let startupReadMinutes: Entry<Int>?
 
     func resolve(lastWorking: BackgroundLimits) -> (limits: BackgroundLimits, hadWrongField: Bool) {
         let standard = BackgroundLimits.default
@@ -162,7 +163,10 @@ struct BackgroundFields: LimitFields {
             processReadMinutes: reader.read(processReadMinutes, standard.processReadMinutes) { (1...30).contains($0) },
             historyMinutes: reader.read(historyMinutes, standard.historyMinutes) { (5...120).contains($0) },
             diskLastsMinutes: reader.read(diskLastsMinutes, standard.diskLastsMinutes) { (1...60).contains($0) },
-            stuckLastsMinutes: reader.read(stuckLastsMinutes, standard.stuckLastsMinutes) { (5...120).contains($0) })
+            stuckLastsMinutes: reader.read(stuckLastsMinutes, standard.stuckLastsMinutes) { (5...120).contains($0) },
+            startupReadMinutes: reader.read(startupReadMinutes, standard.startupReadMinutes) {
+                (5...120).contains($0)
+            })
         return finish(limits, reader, lastWorking: lastWorking)
     }
 }

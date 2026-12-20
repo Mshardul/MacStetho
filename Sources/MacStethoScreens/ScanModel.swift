@@ -34,6 +34,8 @@ public final class ScanModel {
     let history: HistoryKeeper
     let processes: ProcessesKeeper
     let startup: StartupKeeper
+    /// The startup item a notification asked to pick, until the page's read ends.
+    var pendingStartupPick: String?
     private let engine = CheckupEngine(checks: [])
     private let loadSettings: @Sendable (LastWorking) -> LoadedSettings
     private let makeChecks: @Sendable (AppSettings) -> [any Check]

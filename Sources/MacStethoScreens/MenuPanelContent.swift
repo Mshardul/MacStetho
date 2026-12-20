@@ -209,6 +209,10 @@ extension MenuPanelContent {
             return Note(
                 headline: "\(problem.subject ?? "An app") is stuck",
                 detail: "It has kept the processor busy for a long time.")
+        case .newStartup:
+            return Note(
+                headline: "Something new starts with your Mac",
+                detail: "Open MacStetho to see it.")
         }
     }
 

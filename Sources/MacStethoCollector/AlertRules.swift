@@ -4,7 +4,8 @@ import Synchronization
 /// What the collector must know about the user's alert choices, kept where it can read it from any thread.
 /// The window's model writes it whenever a choice changes.
 public final class AlertRules: Sendable {
-    private let values = Mutex<(muted: [String: Date], enabled: Set<Problem.Kind>)>(([:], [.diskFull, .stuckApp]))
+    private let values = Mutex<(muted: [String: Date], enabled: Set<Problem.Kind>)>(
+        ([:], [.diskFull, .stuckApp, .newStartup]))
 
     /// Rules with every kind on and nothing muted.
     public init() {}

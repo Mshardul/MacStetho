@@ -71,3 +71,14 @@ public protocol StartupSwitching: Sendable {
     /// Disables or enables the item with this label. Throws `ReadError`.
     func setOn(_ isOn: Bool, itemID: String) async throws
 }
+
+/// A reader that always fails, for a collector given no startup list.
+public struct NoStartupList: StartupReading {
+    /// A reader that always fails.
+    public init() {}
+
+    /// Always throws `ReadError.unavailable`.
+    public func items() async throws -> StartupSnapshot {
+        throw ReadError.unavailable
+    }
+}

@@ -6,6 +6,7 @@ public enum AlertWords {
     /// What a muted problem is called in Settings, worked out from its id. The id holds a name and a time.
     static func problemName(id: String) -> String {
         if id == ProblemJudge.diskID { return "Disk almost full" }
+        if id.hasPrefix(Problem.newStartupPrefix) { return "Something new starts with your Mac" }
         let prefix = "processor.stuck."
         guard id.hasPrefix(prefix), let dot = id.lastIndex(of: ".") else { return "A problem" }
         let name = id.dropFirst(prefix.count).prefix(upTo: dot)
@@ -30,6 +31,16 @@ public enum AlertWords {
                 id: problem.id, title: "\(name) is stuck",
                 text: "It has kept the processor busy for \(minutes) minutes. Your battery is draining.",
                 moodName: mood.rawValue)
+        case .newStartup:
+            let name = problem.subject ?? "An item"
+            let text =
+                if let owner = problem.ownerName, !owner.isEmpty {
+                    "\(owner) added \(name)."
+                } else {
+                    "\(name) now starts on its own."
+                }
+            return AlertMessage(
+                id: problem.id, title: "Something new starts with your Mac", text: text, moodName: mood.rawValue)
         }
     }
 }

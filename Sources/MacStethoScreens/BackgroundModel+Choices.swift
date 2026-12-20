@@ -24,8 +24,18 @@ extension BackgroundModel {
         case .answerLoginAtClose(let yes): answerLoginAtClose(yes)
         case .dismissCloseNotice: answered { $0.closeNoticeShown = true }
         case .answerAlertsAsk(let yes): answerAlerts(yes)
-        case .openProblem(let id): scan?.send(.select(id == ProblemJudge.diskID ? .scan : .processor))
+        case .openProblem(let id): open(problem: id)
         default: break
+        }
+    }
+
+    private func open(problem id: String) {
+        if id == ProblemJudge.diskID {
+            scan?.send(.select(.scan))
+        } else if id.hasPrefix(Problem.newStartupPrefix) {
+            scan?.openStartup(picking: String(id.dropFirst(Problem.newStartupPrefix.count)))
+        } else {
+            scan?.send(.select(.processor))
         }
     }
 
@@ -48,6 +58,7 @@ extension BackgroundModel {
         var kinds = Set<Problem.Kind>()
         if choices.alertDiskFull { kinds.insert(.diskFull) }
         if choices.alertStuckApp { kinds.insert(.stuckApp) }
+        if choices.alertNewStartup { kinds.insert(.newStartup) }
         rules.set(muted: choices.mutedUntil, enabled: kinds)
     }
 
@@ -61,6 +72,7 @@ extension BackgroundModel {
             $0.monitoring = monitoring
             $0.alertDiskFull = alerts
             $0.alertStuckApp = alerts
+            $0.alertNewStartup = alerts
         }
         if alerts { askMacOS() }
     }
@@ -80,6 +92,7 @@ extension BackgroundModel {
             switch kind {
             case .diskFull: $0.alertDiskFull = isOn
             case .stuckApp: $0.alertStuckApp = isOn
+            case .newStartup: $0.alertNewStartup = isOn
             }
         }
     }
@@ -116,6 +129,7 @@ extension BackgroundModel {
             if yes {
                 $0.alertDiskFull = true
                 $0.alertStuckApp = true
+                $0.alertNewStartup = true
             }
         }
         if yes { askMacOS() }
@@ -135,7 +149,9 @@ extension BackgroundModel {
             .init(
                 kind: .stuckApp, name: "An app is stuck", note: "High processor use that does not stop.",
                 isOn: choices.alertStuckApp),
-            .init(kind: nil, name: "Something new starts with your Mac", note: "Not built yet.", isOn: false),
+            .init(
+                kind: .newStartup, name: "Something new starts with your Mac",
+                note: "A new login or background item.", isOn: choices.alertNewStartup),
             .init(kind: nil, name: "A new version is ready", note: "Not built yet.", isOn: false),
         ]
     }

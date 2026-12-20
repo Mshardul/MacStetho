@@ -171,7 +171,7 @@ func oneBadValueDoesNotSpoilTheOthers(entry: String, key: String) throws {
 @Test func badBackgroundLimitsFallBackAndAreReported() throws {
     let working = BackgroundLimits(
         fastSeconds: 10, normalSeconds: 45, slowSeconds: 200, processReadMinutes: 3, historyMinutes: 10,
-        diskLastsMinutes: 5, stuckLastsMinutes: 15)
+        diskLastsMinutes: 5, stuckLastsMinutes: 15, startupReadMinutes: 15)
     // Intervals that go the wrong way round take their defaults together; the other fields stay.
     let wrongWayRound = #"{"version": 1, "background": {"normalSeconds": 40, "fastSeconds": 50, "historyMinutes": 30}}"#
     try withFile(wrongWayRound) { file in
@@ -191,6 +191,19 @@ func oneBadValueDoesNotSpoilTheOthers(entry: String, key: String) throws {
     try withFile(#"{"version": 1}"#) { file in
         let loaded = SettingsLoader(file: file).load(lastWorking: LastWorking(background: working))
         #expect(loaded.settings.background == .default)
+        #expect(loaded.problems.isEmpty)
+    }
+}
+
+@Test func startupReadMinutesFallBackAndAreReported() throws {
+    try withFile(#"{"version": 1, "background": {"startupReadMinutes": 3}}"#) { file in
+        let loaded = SettingsLoader(file: file).load()
+        #expect(loaded.settings.background.startupReadMinutes == 15)
+        #expect(loaded.problems == [.invalidBackgroundLimits])
+    }
+    try withFile(#"{"version": 1, "background": {"startupReadMinutes": 20}}"#) { file in
+        let loaded = SettingsLoader(file: file).load()
+        #expect(loaded.settings.background.startupReadMinutes == 20)
         #expect(loaded.problems.isEmpty)
     }
 }

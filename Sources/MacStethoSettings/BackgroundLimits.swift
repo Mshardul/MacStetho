@@ -14,6 +14,8 @@ public struct BackgroundLimits: Codable, Equatable, Sendable {
     public let diskLastsMinutes: Int
     /// Minutes a stuck app must last before it is an alert.
     public let stuckLastsMinutes: Int
+    /// Minutes between reads of the startup list.
+    public let startupReadMinutes: Int
 
     /// The limits, each in its own unit.
     public init(
@@ -23,7 +25,8 @@ public struct BackgroundLimits: Codable, Equatable, Sendable {
         processReadMinutes: Int,
         historyMinutes: Int,
         diskLastsMinutes: Int,
-        stuckLastsMinutes: Int
+        stuckLastsMinutes: Int,
+        startupReadMinutes: Int = 15
     ) {
         self.fastSeconds = fastSeconds
         self.normalSeconds = normalSeconds
@@ -32,12 +35,13 @@ public struct BackgroundLimits: Codable, Equatable, Sendable {
         self.historyMinutes = historyMinutes
         self.diskLastsMinutes = diskLastsMinutes
         self.stuckLastsMinutes = stuckLastsMinutes
+        self.startupReadMinutes = startupReadMinutes
     }
 
     /// The limits used until the user changes them.
     public static let `default` = BackgroundLimits(
         fastSeconds: 15, normalSeconds: 60, slowSeconds: 300, processReadMinutes: 5, historyMinutes: 15,
-        diskLastsMinutes: 10, stuckLastsMinutes: 20)
+        diskLastsMinutes: 10, stuckLastsMinutes: 20, startupReadMinutes: 15)
 
     /// Whether every limit is in its range and the intervals go from fast to slow.
     public var isValid: Bool {
@@ -45,5 +49,6 @@ public struct BackgroundLimits: Codable, Equatable, Sendable {
             && (120...1800).contains(slowSeconds) && fastSeconds <= normalSeconds && normalSeconds <= slowSeconds
             && (1...30).contains(processReadMinutes) && (5...120).contains(historyMinutes)
             && (1...60).contains(diskLastsMinutes) && (5...120).contains(stuckLastsMinutes)
+            && (5...120).contains(startupReadMinutes)
     }
 }

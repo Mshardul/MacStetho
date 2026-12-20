@@ -24,7 +24,7 @@ A Mac slows down at login and drains memory in the background because of things 
 
 ## Non-goals
 
-- The **alert for a new startup item** (Good). It needs a saved "seen before" list and is built later; its row in the feature list stays blocked on this page and is marked ready when this ships.
+- The **alert for a new startup item** (Good). Built in [New startup-item alert](2026-12-20-startup-alert-design.md).
 - Switching off other apps' login items from System Settings. macOS offers no public way. An undocumented method was considered and rejected (see Approaches).
 - Administrator rights. Items that need them show instructions, as the design doc says until that setting is built.
 - Stopping an item that is running now. Switching off stops it starting again; it keeps running until the next restart or until its app is quit.
@@ -137,7 +137,7 @@ The page reads when opened and on "Read again", and is dropped when left, as Pro
 
 ### Docs
 
-- Feature list: Startup and background marked built in Group B (list, owning app, switch off); the alert for a new startup item stays Blocked in Group B, now waiting only on the alert's own task and the "seen before" list; the Startup row in the processes note is updated.
+- Feature list: Startup and background marked built in Group B (list, owning app, switch off); the alert for a new startup item is built in [New startup-item alert](2026-12-20-startup-alert-design.md); the Startup row in the processes note is updated.
 
 ### Tests
 

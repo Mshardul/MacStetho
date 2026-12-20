@@ -6,9 +6,30 @@ extension ScanModel {
     func changeStartupPage(to page: Page) {
         if page != .startup {
             startup.release()
+            pendingStartupPick = nil
         } else if navigation.page != .startup {
             startup.read(limits: settings.processes)
         }
+    }
+
+    /// Opens Startup and, after the list is ready, picks `label` if it is there.
+    public func openStartup(picking label: String?) {
+        pendingStartupPick = label
+        if navigation.page != .startup {
+            send(.select(.startup))
+        } else if startup.phase != .ready && startup.phase != .reading {
+            startup.read(limits: settings.processes)
+        }
+        Task { await waitForStartup() }
+    }
+
+    /// Picks the item a notification named, if the ready list holds it.
+    func applyPendingStartupPick() {
+        guard let label = pendingStartupPick else { return }
+        pendingStartupPick = nil
+        guard startup.phase == .ready, startup.snapshot?.items.contains(where: { $0.id == label }) == true
+        else { return }
+        startup.pick(label)
     }
 
     /// Does the command if it is one of the Startup page's. Returns whether it was.
