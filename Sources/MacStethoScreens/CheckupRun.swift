@@ -29,19 +29,20 @@ struct CheckupRun: Sendable {
     }
 
     @MainActor
-    func home(_ list: IgnoreList) -> HomeContent {
+    func home(_ list: IgnoreList, sleepFindings: [Finding] = []) -> HomeContent {
         HomeContent(
             results: results,
-            hidden: Set(findings.filter(list.hides).map(\.id)), disabled: disabled)
+            hidden: Set(findings.filter(list.hides).map(\.id)), disabled: disabled,
+            sleepFindings: sleepFindings)
     }
 
     @MainActor
-    func report(machine: Machine?, list: IgnoreList, app: AppCost? = nil) -> String {
+    func report(machine: Machine?, list: IgnoreList, app: AppCost? = nil, sleepHolds: Int = 0) -> String {
         let ignored = list.state == .ready ? findings.count(where: list.hides) : nil
         return HealthReport.text(
             HealthReport.Input(
                 results: results, checks: checks, disabled: disabled, checkedAt: checkedAt,
-                machine: machine, ignored: ignored, app: app))
+                machine: machine, ignored: ignored, app: app, sleepHolds: sleepHolds))
     }
 
     private static func findings(_ result: CheckResult) -> [Finding] {

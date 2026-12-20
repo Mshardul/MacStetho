@@ -16,6 +16,8 @@ extension SettingsProblem {
             "A limit for the process list in your settings file does not make sense. I used a working one instead."
         case .invalidMemoryLimits:
             "A memory limit in your settings file does not make sense. I used a working one instead."
+        case .invalidBatteryLimits:
+            "A battery limit in your settings file does not make sense. I used a working one instead."
         case .invalidHistoryLimits:
             "A history limit in your settings file does not make sense. I used a working one instead."
         case .invalidBackgroundLimits:

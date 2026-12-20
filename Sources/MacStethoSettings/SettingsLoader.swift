@@ -10,6 +10,8 @@ public struct AppSettings: Equatable, Sendable {
     public var processes: ProcessesLimits
     /// Limits of the memory check.
     public var memory: MemoryLimits
+    /// Limits of the battery check and page.
+    public var battery: BatteryLimits
     /// Limits of the saved history.
     public var history: HistoryLimits
     /// Limits of the background collector.
@@ -25,6 +27,7 @@ public struct AppSettings: Equatable, Sendable {
         processor: ProcessorLimits = .default,
         processes: ProcessesLimits = .default,
         memory: MemoryLimits = .default,
+        battery: BatteryLimits = .default,
         history: HistoryLimits = .default,
         background: BackgroundLimits = .default,
         disabledChecks: Set<String> = [],
@@ -34,6 +37,7 @@ public struct AppSettings: Equatable, Sendable {
         self.processor = processor
         self.processes = processes
         self.memory = memory
+        self.battery = battery
         self.history = history
         self.background = background
         self.disabledChecks = disabledChecks
@@ -58,6 +62,8 @@ public enum SettingsProblem: Equatable, Sendable {
     case invalidProcessesLimits
     /// The memory limits in the file make no sense.
     case invalidMemoryLimits
+    /// The battery limits in the file make no sense.
+    case invalidBatteryLimits
     /// The history limits in the file make no sense.
     case invalidHistoryLimits
     /// The background limits in the file make no sense.
@@ -139,6 +145,9 @@ public struct SettingsLoader: Sendable {
         if let limits = resolved(changes.memory, lastWorking.memory, .invalidMemoryLimits, &problems) {
             settings.memory = limits
         }
+        if let limits = resolved(changes.battery, lastWorking.battery, .invalidBatteryLimits, &problems) {
+            settings.battery = limits
+        }
         if let limits = resolved(changes.history, lastWorking.history, .invalidHistoryLimits, &problems) {
             settings.history = limits
         }
@@ -196,6 +205,7 @@ public struct SettingsLoader: Sendable {
         let processor: Entry<ProcessorFields>?
         let processes: Entry<ProcessesFields>?
         let memory: Entry<MemoryFields>?
+        let battery: Entry<BatteryFields>?
         let history: Entry<HistoryFields>?
         let background: Entry<BackgroundFields>?
         let disabledChecks: Entry<Set<String>>?

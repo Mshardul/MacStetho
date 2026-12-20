@@ -31,7 +31,7 @@ A checkup the user has to start cannot say that the disk filled overnight or tha
 - Alerts for a new MacStetho version. Self-update is not built. Its row in Settings says "Not built yet". The new startup-item alert is built in [New startup-item alert](2026-12-20-startup-alert-design.md).
 - Alert actions on the notification, an own alert sound, and pausing apps. The design doc forbids buttons on notifications; every decision is taken in the app.
 - A separate helper process or login item that outlives the app (see *Approaches*).
-- Network, battery and temperature trends. Their checks are later slices.
+- Network and temperature trends. Their checks are later slices. Battery trends are built in [Battery](2026-12-20-battery-design.md).
 - Any decision taken from the panel. The panel only reports.
 
 ## Anti-goals
@@ -125,7 +125,7 @@ A point is saved every `historyMinutes` (default 15), built from the last light 
 ### Menu bar item and panel
 
 - The icon is the approved small dog. The mood dot appears only for worried, pleading or puzzled, as in the mockups. The existing Colour/Grey choice applies (it was blocked on this item).
-- The panel's rows come from the last light sample and the last judgement. A row for a check that is not built says "Not built yet" with no verdict (Battery, Network today), which is not the same as "could not check". "Checked N minutes ago" is the age of the last reading it uses.
+- The panel's rows come from the last light sample and the last judgement. A row for a check that is not built says "Not built yet" with no verdict (Network today; Battery is built in [Battery](2026-12-20-battery-design.md)), which is not the same as "could not check". "Checked N minutes ago" is the age of the last reading it uses.
 - The panel is open: fast tier, live values. Closed: nothing is drawn.
 - The mood follows health through the existing mood rule and preference.
 
@@ -191,7 +191,7 @@ How the status item and panel are hosted (SwiftUI `MenuBarExtra` or AppKit), how
 ## Calls made without the user (check these)
 
 1. **Two alert types now, two later** (decided with the author). Disk almost full and stuck app were built first. The new startup-item alert is now built in [New startup-item alert](2026-12-20-startup-alert-design.md). The new-version row still shows "Not built yet".
-2. **Panel rows for unbuilt checks** (Battery, Network) say "Not built yet" with no verdict.
+2. **Panel rows for unbuilt checks** (Network) say "Not built yet" with no verdict. Battery is built in [Battery](2026-12-20-battery-design.md).
 3. **Cadence defaults:** 15 s, 60 s, 300 s, process read every 5 minutes, History point every 15 minutes.
 4. **Lasting defaults:** disk 10 minutes, stuck app 20 minutes (the mockup's wording).
 5. **Stuck detection uses process reads, not whole-Mac use.** One stuck process may be a small share of a many-core Mac, so the light sample cannot see it; a process read every 5 minutes can, at negligible cost.

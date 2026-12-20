@@ -27,13 +27,14 @@ public final class ScanModel {
     @ObservationIgnored private var runNumber = 0
     @ObservationIgnored private var ended = 0
     @ObservationIgnored private var askedForSaved = false
-    @ObservationIgnored private var background: BackgroundModel?
+    @ObservationIgnored var background: BackgroundModel?
 
     let ignored: IgnoreList
     let choices: SavedChoices
     let history: HistoryKeeper
     let processes: ProcessesKeeper
     let startup: StartupKeeper
+    let battery: BatteryKeeper
     /// The startup item a notification asked to pick, until the page's read ends.
     var pendingStartupPick: String?
     private let engine = CheckupEngine(checks: [])
@@ -55,12 +56,16 @@ public final class ScanModel {
         inventory: any ProcessInventory = NoInventory(),
         startupReader: any StartupReading = NoStartup(),
         startupSwitcher: any StartupSwitching = NoStartup(),
+        energy: any EnergyRankingReading = NoEnergyRanking(),
+        sleep: any SleepHoldingReading = NoSleepHolding(),
+        bluetooth: any BluetoothBatteryReading = NoBluetoothBattery(),
         minimumCheckingTime: Duration = .seconds(1),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.history = HistoryKeeper(store: history, now: now)
         processes = ProcessesKeeper(inventory: inventory)
         startup = StartupKeeper(reader: startupReader, switcher: startupSwitcher, inventory: inventory)
+        battery = BatteryKeeper(energy: energy, sleep: sleep, bluetooth: bluetooth)
         loadSettings = settings
         makeChecks = checks
         reader = machine
@@ -69,7 +74,9 @@ public final class ScanModel {
         hold = minimumCheckingTime
         self.now = now
     }
+}
 
+extension ScanModel {
     /// Reads the settings, what the app has saved and the machine, at launch.
     public func open() async {
         reloadSettings()
@@ -94,6 +101,7 @@ public final class ScanModel {
         history.release()
         processes.release()
         startup.release()
+        battery.release()
     }
 
     /// Does what the user asked. What needs the Mac itself is left to the app.
@@ -120,11 +128,12 @@ public final class ScanModel {
         let memory = resourcePage(.memory)
         let processes = processesPage
         let startup = startupPage
+        let battery = batteryPage
         return ScreenContent(
             page: navigation.page, phase: phase,
             subtitle: subtitle(pages: [
                 .processor: processor.subtitle, .memory: memory.subtitle, .processes: processes.subtitle,
-                .startup: startup.subtitle,
+                .startup: startup.subtitle, .battery: battery.subtitle,
             ]),
             chip: machine?.chip,
             notices: notices + [choices.notice].compactMap { $0 }, showsCheckList: navigation.showsCheckList,
@@ -134,8 +143,10 @@ public final class ScanModel {
             general: GeneralContent(
                 moodFollowsMac: follows, keepHistory: choices.current.keepHistory,
                 message: choices.message ?? choices.notice),
-            report: lastRun?.report(machine: machine, list: ignored, app: background?.appCost),
-            processor: processor, memory: memory, processes: processes, startup: startup,
+            report: lastRun?.report(
+                machine: machine, list: ignored, app: background?.appCost,
+                sleepHolds: background?.collected.sleepFindings.count ?? 0),
+            processor: processor, memory: memory, processes: processes, startup: startup, battery: battery,
             history: historyContent,
             background: background?.windowContent() ?? .off)
     }
@@ -149,7 +160,8 @@ public final class ScanModel {
         let loaded = loadSettings(
             LastWorking(
                 diskSpace: settings.diskSpace, processor: settings.processor, processes: settings.processes,
-                memory: settings.memory, history: settings.history, background: settings.background))
+                memory: settings.memory, battery: settings.battery, history: settings.history,
+                background: settings.background))
         settings = loaded.settings
         notices = loaded.problems.map(\.notice)
     }
@@ -236,7 +248,8 @@ public final class ScanModel {
             history.ask(false)
             changeProcessesPage(to: page)
             changeStartupPage(to: page)
-        } else if handleStartup(command) {
+            changeBatteryPage(to: page)
+        } else if handleStartup(command) || handleBattery(command) {
             return
         }
         navigation.apply(command)

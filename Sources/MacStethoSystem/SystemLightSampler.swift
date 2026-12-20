@@ -21,7 +21,8 @@ public final class SystemLightSampler: LightSampling {
             memoryUsedBytes: try? MemoryStatistics.usedBytes(),
             memoryTotalBytes: Int64(clamping: ProcessInfo.processInfo.physicalMemory), swapUsedBytes: swap?.used,
             pressureLevel: (try? MemoryStatistics.pressure()).map(Self.level), diskFreeBytes: disk?.freeBytes,
-            diskTotalBytes: disk?.totalBytes, batteryPercent: battery.percent, onBattery: battery.onBattery)
+            diskTotalBytes: disk?.totalBytes, batteryPercent: battery.percent, onBattery: battery.onBattery,
+            capacityPercent: SystemBatteryHealthReader.capacityPercent())
     }
 
     /// The memory check's own numbering of how hard memory is pressed.

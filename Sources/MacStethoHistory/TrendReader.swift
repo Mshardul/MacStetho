@@ -24,12 +24,18 @@ public enum TrendSeries: Sendable {
     case memoryUsed
     /// Swap in use, in bytes.
     case swapUsed
+    /// Battery capacity compared with when new, in percent.
+    case batteryCapacity
+    /// Battery charge, in percent.
+    case batteryCharge
 
     fileprivate var key: (check: String, name: String) {
         switch self {
         case .processorUse: ("processor", "wholeMacPercent")
         case .memoryUsed: ("memory", "usedBytes")
         case .swapUsed: ("memory", "swapUsedBytes")
+        case .batteryCapacity: ("battery", "capacityPercent")
+        case .batteryCharge: ("battery", "chargePercent")
         }
     }
 }

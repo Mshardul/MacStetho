@@ -37,6 +37,8 @@ public struct CollectorState: Equatable, Sendable {
     public var problems: [Problem] = []
     /// Whether this tick delivered a new-startup alert.
     public var newStartupAlerted = false
+    /// Sleep-hold findings that have lasted long enough. Not alerts.
+    public var sleepFindings: [Finding] = []
     /// How long to wait before the next tick. Nil while the Mac sleeps.
     public var nextInterval: Duration?
     /// Whether the app slowed itself down to stay within its budget.
@@ -50,7 +52,7 @@ public struct CollectorState: Equatable, Sendable {
     public init(
         lastLight: LightSample? = nil, problems: [Problem] = [], nextInterval: Duration? = nil,
         slowedByGovernor: Bool = false, ownMemoryBytes: Int64? = nil, ownProcessorPercentLastHour: Double? = nil,
-        newStartupAlerted: Bool = false
+        newStartupAlerted: Bool = false, sleepFindings: [Finding] = []
     ) {
         self.lastLight = lastLight
         self.problems = problems
@@ -59,6 +61,7 @@ public struct CollectorState: Equatable, Sendable {
         self.ownMemoryBytes = ownMemoryBytes
         self.ownProcessorPercentLastHour = ownProcessorPercentLastHour
         self.newStartupAlerted = newStartupAlerted
+        self.sleepFindings = sleepFindings
     }
 }
 
@@ -79,6 +82,8 @@ public actor Collector {
     private let enabled: @Sendable () -> Set<Problem.Kind>
     private let startup: any StartupReading
     private let seen: any StartupSeenStoring
+    private let sleep: any SleepHoldingReading
+    private var sleepJudge = SleepHoldJudge()
     private var judge: ProblemJudge
     private var ledger = AlertLedger()
     private var governor = Governor()
@@ -96,7 +101,8 @@ public actor Collector {
         sampler: any LightSampling, processes: any ProcessSampling, store: any HistoryStoring,
         deliverer: any AlertDelivering, ownCost: any OwnCostReader, judge: ProblemJudge, settings: AppSettings,
         muted: @escaping @Sendable () -> [String: Date], enabled: @escaping @Sendable () -> Set<Problem.Kind>,
-        startup: any StartupReading = NoStartupList(), seen: any StartupSeenStoring = InMemoryStartupSeenStore()
+        startup: any StartupReading = NoStartupList(), seen: any StartupSeenStoring = InMemoryStartupSeenStore(),
+        sleep: any SleepHoldingReading = NoSleepHolding()
     ) {
         self.sampler = sampler
         self.processes = processes
@@ -109,6 +115,7 @@ public actor Collector {
         self.enabled = enabled
         self.startup = startup
         self.seen = seen
+        self.sleep = sleep
     }
 
     /// Uses new settings from the next tick.
@@ -126,11 +133,7 @@ public actor Collector {
         let governed = governor.isOverBudget
         let light = await sampler.sample().at(now)
         guard context.recording else {
-            state = CollectorState(
-                lastLight: light,
-                nextInterval: Cadence.interval(for: context, tracking: false, limits: settings.background),
-                ownMemoryBytes: governor.residentBytes, ownProcessorPercentLastHour: governor.lastHourPercent)
-            return state
+            return await idleTick(light, context: context, governed: governed, now: now)
         }
         judge.note(light)
         let pointDue =
@@ -138,12 +141,38 @@ public actor Collector {
         let read = (governed ? false : shouldRead(light, context: context, now: now)) || (pointDue && !governed)
         let samples = read ? await readProcesses(at: now) : nil
         if let samples { judge.note(samples) }
+        let sleepFindings = await noteSleep(at: now, context: context, governed: governed, sampled: read)
         if pointDue { addPoint(light, samples, at: now) }
         if buffer.count >= Self.largestBuffer || flushIsDue(now) { await flushHistory(at: now) }
         newStartupAlerted = false
         if !governed { await checkStartup(at: now) }
         await alert(at: now)
-        return finish(light, context: context, governed: governed, now: now)
+        _ = finish(light, context: context, governed: governed, now: now)
+        state.sleepFindings = sleepFindings
+        return state
+    }
+
+    private func idleTick(
+        _ light: LightSample, context: CollectorContext, governed: Bool, now: Date
+    ) async -> CollectorState {
+        let findings = await noteSleep(at: now, context: context, governed: governed)
+        state = CollectorState(
+            lastLight: light,
+            nextInterval: Cadence.interval(for: context, tracking: false, limits: settings.background),
+            ownMemoryBytes: governor.residentBytes, ownProcessorPercentLastHour: governor.lastHourPercent,
+            sleepFindings: findings)
+        return state
+    }
+
+    /// Reads sleep holders on the process-read beat, or whenever the window or panel is open and monitoring is off.
+    private func noteSleep(
+        at now: Date, context: CollectorContext, governed: Bool, sampled: Bool = false
+    ) async -> [Finding] {
+        let open = context.panelOpen || context.windowOnProcessPage
+        guard !governed, context.recording || open else { return state.sleepFindings }
+        if context.recording, !sampled, !open { return state.sleepFindings }
+        guard let holders = try? await sleep.holders() else { return state.sleepFindings }
+        return sleepJudge.note(holders, at: now, minutes: settings.battery.sleepHoldMinutes)
     }
 
     /// Reads the startup list on its own beat, records items seen switched on, and alerts for new ones.
@@ -243,7 +272,9 @@ public actor Collector {
         for problem in due { await deliverer.deliver(problem) }
     }
 
-    private func finish(_ light: LightSample, context: CollectorContext, governed: Bool, now: Date) -> CollectorState {
+    private func finish(
+        _ light: LightSample, context: CollectorContext, governed: Bool, now: Date
+    ) -> CollectorState {
         let background = settings.background
         var next = Cadence.interval(for: context, tracking: judge.tracksSomething, limits: background)
         if governed { next = .seconds(background.slowSeconds) }

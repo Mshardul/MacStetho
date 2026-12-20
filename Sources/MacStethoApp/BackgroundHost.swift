@@ -1,4 +1,5 @@
 import AppKit
+import BatteryCheck
 import DiskSpaceCheck
 import MacStethoCollector
 import MacStethoCore
@@ -43,13 +44,16 @@ final class BackgroundHost {
                     DiskSpaceCheck(reader: SystemDiskSpaceReader(), limits: $0.diskSpace),
                     ProcessorCheck(reader: SystemProcessSampler(), limits: $0.processor),
                     MemoryCheck(reader: SystemMemoryReader(), limits: $0.memory),
+                    BatteryCheck(
+                        health: SystemBatteryHealthReader(), limit: SystemChargeLimitReader(), limits: $0.battery),
                 ]
             },
             machine: SystemMachineReader(),
             ignored: IgnoreStore(file: IgnoreStore.defaultFile),
             preferences: PreferenceStore(file: PreferenceStore.defaultFile),
             history: store, inventory: SystemProcessInventory(), startupReader: SystemStartupReader(),
-            startupSwitcher: SystemStartupSwitcher())
+            startupSwitcher: SystemStartupSwitcher(), energy: SystemEnergyRankingReader(),
+            sleep: SystemSleepHoldingReader(), bluetooth: SystemBluetoothBatteryReader())
     }
 
     /// Reads the settings and what the user chose, builds the collector and starts its timer.
@@ -84,7 +88,7 @@ final class BackgroundHost {
                 notifications: notifications, latest: latest, moodFollows: { scan.moodFollowsMac }),
             ownCost: SystemOwnCost(), judge: judge, settings: settings, muted: { rules.muted() },
             enabled: { rules.enabled() }, startup: SystemStartupReader(),
-            seen: StartupSeenStore(file: StartupSeenStore.defaultFile))
+            seen: StartupSeenStore(file: StartupSeenStore.defaultFile), sleep: SystemSleepHoldingReader())
         return BackgroundModel(
             scan: scan, collector: collector, rules: rules, login: AppLogin(),
             permissions: AppPermission(notifications: notifications))

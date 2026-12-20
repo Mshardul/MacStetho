@@ -22,12 +22,16 @@ public enum HealthReport {
         public var timeZone: TimeZone
         /// What MacStetho itself costs the Mac, or nil if the background collector has not measured it.
         public var app: AppCost?
+        /// How many sleep-hold findings are active. Names stay out.
+        public var sleepHolds: Int
 
         /// What one report is built from.
         public init(
             results: CheckupResults, checks: [any Check], disabled: Set<String>, checkedAt: Date?,
-            machine: Machine?, ignored: Int?, timeZone: TimeZone = .current, app: AppCost? = nil
+            machine: Machine?, ignored: Int?, timeZone: TimeZone = .current, app: AppCost? = nil,
+            sleepHolds: Int = 0
         ) {
+            self.sleepHolds = sleepHolds
             self.app = app
             self.results = results
             self.checks = checks
@@ -51,7 +55,14 @@ public enum HealthReport {
             row("Checked", checked(input)),
             row("Machine", input.machine.map(machine) ?? "could not be read"),
         ]
-        lines += input.results.results.flatMap(\.report).map { row("\($0.label)", said($0.parts)) }
+        lines += input.results.results.flatMap(\.report).map { line in
+            var text = said(line.parts)
+            if "\(line.label)" == "Battery", input.sleepHolds > 0 {
+                text += ", \(input.sleepHolds) sleep hold"
+                if input.sleepHolds != 1 { text += "s" }
+            }
+            return row("\(line.label)", text)
+        }
         lines += ["", row("Not checked", notChecked(input)), row("Ignored", ignored(input.ignored))]
         if let app = input.app { lines.append(row("MacStetho", own(app))) }
         return lines.joined(separator: "\n")

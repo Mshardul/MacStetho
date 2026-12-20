@@ -94,6 +94,9 @@ struct PanelFacts {
     var windowOpen = false
     var progress: Double?
     var moodFollows = true
+    var sleepHold = false
+    var batteryWorn = false
+    var batteryFailed = false
 }
 
 extension MenuPanelContent {
@@ -128,7 +131,7 @@ extension MenuPanelContent {
         } else {
             processor = Row(name: "Processor", value: unread(light), state: light == nil ? .none : .unknown)
         }
-        return [processor, memory(light), disk(light, facts.diskLimits), notBuilt("Battery"), notBuilt("Network")]
+        return [processor, memory(light), disk(light, facts.diskLimits), battery(light, facts), notBuilt("Network")]
     }
 
     private static func unread(_ light: LightSample?) -> String {
@@ -137,6 +140,25 @@ extension MenuPanelContent {
 
     private static func notBuilt(_ name: String) -> Row {
         Row(name: name, value: "Not built yet", state: .none)
+    }
+
+    private static func battery(_ light: LightSample?, _ facts: PanelFacts) -> Row {
+        if facts.sleepHold {
+            let value = light?.batteryPercent.map { Format.percent($0) } ?? "Could not check"
+            return Row(name: "Battery", value: value, state: .warn)
+        }
+        guard let light else { return Row(name: "Battery", value: "Not read yet", state: .none) }
+        if light.onBattery == false, light.batteryPercent == nil {
+            return Row(name: "Battery", value: "No battery", state: .fine)
+        }
+        guard let percent = light.batteryPercent else {
+            return Row(name: "Battery", value: "Could not check", state: .unknown)
+        }
+        if facts.batteryFailed {
+            return Row(name: "Battery", value: Format.percent(percent), state: .bad)
+        }
+        let worn = facts.batteryWorn || (light.capacityPercent ?? 100) < 80
+        return Row(name: "Battery", value: Format.percent(percent), state: worn ? .warn : .fine)
     }
 
     private static func memory(_ light: LightSample?) -> Row {

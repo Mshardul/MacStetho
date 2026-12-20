@@ -19,6 +19,9 @@ let package = Package(
         .target(name: "MemoryCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
         .testTarget(
             name: "MemoryCheckTests", dependencies: ["MemoryCheck", "MacStethoCore", "MacStethoSettings"]),
+        .target(name: "BatteryCheck", dependencies: ["MacStethoCore", "MacStethoSettings"]),
+        .testTarget(
+            name: "BatteryCheckTests", dependencies: ["BatteryCheck", "MacStethoCore", "MacStethoSettings"]),
         .target(name: "MacStethoHistory", dependencies: ["MacStethoCore", "MacStethoSettings"]),
         .testTarget(
             name: "MacStethoHistoryTests",
@@ -28,7 +31,7 @@ let package = Package(
             name: "MacStethoCollectorTests",
             dependencies: [
                 "MacStethoCollector", "MacStethoCore", "MacStethoSettings", "MacStethoHistory", "ProcessorCheck",
-                "MemoryCheck", "DiskSpaceCheck",
+                "MemoryCheck", "DiskSpaceCheck", "BatteryCheck",
             ]),
         .target(name: "MacStethoEngine", dependencies: ["MacStethoCore"]),
         .testTarget(name: "MacStethoEngineTests", dependencies: ["MacStethoEngine", "MacStethoCore"]),
@@ -42,6 +45,7 @@ let package = Package(
             name: "MacStethoScreensTests",
             dependencies: [
                 "MacStethoScreens", "MacStethoCore", "MacStethoSettings", "MacStethoHistory", "MacStethoCollector",
+                "BatteryCheck",
             ]),
         .target(name: "MacStethoUI", dependencies: ["MacStethoCore", "MacStethoScreens"]),
         .testTarget(name: "MacStethoUITests", dependencies: ["MacStethoUI", "MacStethoScreens", "MacStethoCore"]),
@@ -49,7 +53,8 @@ let package = Package(
             name: "MacStethoApp",
             dependencies: [
                 "DiskSpaceCheck", "MacStethoScreens", "MacStethoSettings", "MacStethoSystem", "MacStethoUI",
-                "ProcessorCheck", "MemoryCheck", "MacStethoHistory", "MacStethoCollector", "MacStethoCore",
+                "ProcessorCheck", "MemoryCheck", "BatteryCheck", "MacStethoHistory", "MacStethoCollector",
+                "MacStethoCore",
             ]),
     ]
 )

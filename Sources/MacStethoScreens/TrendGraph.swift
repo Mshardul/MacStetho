@@ -48,6 +48,28 @@ public struct TrendGraph: Equatable, Sendable {
         return build(plan, points: points, limits: limits)
     }
 
+    /// The chart for battery capacity over the saved checkups.
+    static func batteryCapacity(
+        points: [HistoryPoint], limits: HistoryLimits, timeZone: TimeZone = .current
+    ) -> TrendGraph {
+        let plan = Plan(
+            title: "Capacity, from saved checkups", series: .batteryCapacity, axis: .percent, timeZone: timeZone)
+        return build(plan, points: points, limits: limits)
+    }
+
+    /// The chart for battery charge since local midnight.
+    static func batteryChargeToday(
+        points: [HistoryPoint], limits: HistoryLimits, now: Date, timeZone: TimeZone = .current
+    ) -> TrendGraph {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let start = calendar.startOfDay(for: now)
+        let today = points.filter { $0.takenAt >= start }
+        let plan = Plan(
+            title: "Charge today, from saved checkups", series: .batteryCharge, axis: .percent, timeZone: timeZone)
+        return build(plan, points: today, limits: limits)
+    }
+
     /// The chart for memory used over the saved checkups.
     static func memory(points: [HistoryPoint], limits: HistoryLimits, timeZone: TimeZone = .current) -> TrendGraph {
         let reader = TrendReader(limits: limits)

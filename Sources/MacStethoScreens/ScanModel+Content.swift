@@ -7,7 +7,11 @@ extension ScanModel {
         case .welcome: .welcome
         case .checking(let progress): .checking(progress: progress)
         case .home:
-            lastRun.map { .home($0.home(ignored).faced(following: choices.current.moodFollowsMac)) } ?? .welcome
+            lastRun.map {
+                .home(
+                    $0.home(ignored, sleepFindings: background?.collected.sleepFindings ?? [])
+                        .faced(following: choices.current.moodFollowsMac))
+            } ?? .welcome
         }
     }
 

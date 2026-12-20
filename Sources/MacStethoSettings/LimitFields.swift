@@ -38,6 +38,10 @@ extension MemoryLimits: CheckedLimits {
     static var standard: Self { .default }
 }
 
+extension BatteryLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
 extension HistoryLimits: CheckedLimits {
     static var standard: Self { .default }
 }
@@ -167,6 +171,33 @@ struct BackgroundFields: LimitFields {
             startupReadMinutes: reader.read(startupReadMinutes, standard.startupReadMinutes) {
                 (5...120).contains($0)
             })
+        return finish(limits, reader, lastWorking: lastWorking)
+    }
+}
+
+/// The battery block as written in the file.
+struct BatteryFields: LimitFields {
+    let capacityAttentionPercent: Entry<Int>?
+    let sleepHoldMinutes: Entry<Int>?
+    let bluetoothChargeSoonPercent: Entry<Int>?
+    let energySamples: Entry<Int>?
+    let energySpacingMilliseconds: Entry<Int>?
+
+    func resolve(lastWorking: BatteryLimits) -> (limits: BatteryLimits, hadWrongField: Bool) {
+        let standard = BatteryLimits.default
+        var reader = FieldReader()
+        let limits = BatteryLimits(
+            capacityAttentionPercent: reader.read(capacityAttentionPercent, standard.capacityAttentionPercent) {
+                (50...95).contains($0)
+            },
+            sleepHoldMinutes: reader.read(sleepHoldMinutes, standard.sleepHoldMinutes) { (5...240).contains($0) },
+            bluetoothChargeSoonPercent: reader.read(
+                bluetoothChargeSoonPercent, standard.bluetoothChargeSoonPercent
+            ) { (5...50).contains($0) },
+            energySamples: reader.read(energySamples, standard.energySamples) { (2...5).contains($0) },
+            energySpacingMilliseconds: reader.read(
+                energySpacingMilliseconds, standard.energySpacingMilliseconds
+            ) { (1000...2000).contains($0) })
         return finish(limits, reader, lastWorking: lastWorking)
     }
 }

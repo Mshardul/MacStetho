@@ -95,7 +95,10 @@ public struct HomeContent: Equatable, Sendable {
 
     /// Home for the results of a checkup. `disabled` (ids of switched-off checks) tells a switched-off
     /// check from a missing one, and `hidden` holds the ids of ignored findings.
-    public init(results: CheckupResults, hidden: Set<String> = [], disabled: Set<String> = []) {
+    public init(
+        results: CheckupResults, hidden: Set<String> = [], disabled: Set<String> = [],
+        sleepFindings: [Finding] = []
+    ) {
         let processor = ResourceReport(
             kind: .processor, results: results, disabled: disabled.contains("processor"), hidden: hidden)
         let memory = ResourceReport(
@@ -104,9 +107,10 @@ public struct HomeContent: Equatable, Sendable {
         let disk = DiskReport(
             results: results, disabled: disabled.contains("diskSpace"), hidden: hidden,
             alone: !others)
-        let reports: [any AreaSummary] = [processor, memory, disk]
-        let battery = MapPart(area: .battery, state: .notBuilt, value: "", offersAccess: false)
-        let parts = reports.map(\.part) + [battery]
+        let battery = BatteryReport(
+            results: results, disabled: disabled.contains("battery"), hidden: hidden, sleep: sleepFindings)
+        let reports: [any AreaSummary] = [processor, memory, disk, battery]
+        let parts = reports.map(\.part)
         let said = Self.mostSerious(of: reports)
         self.init(title: said.title, speech: said.speech, parts: parts, mood: .following(parts.map(\.state)))
     }

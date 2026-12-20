@@ -151,6 +151,10 @@ private let problems: [(SettingsProblem, String)] = [
         "A memory limit in your settings file does not make sense. I used a working one instead."
     ),
     (
+        .invalidBatteryLimits,
+        "A battery limit in your settings file does not make sense. I used a working one instead."
+    ),
+    (
         .invalidHistoryLimits,
         "A history limit in your settings file does not make sense. I used a working one instead."
     ),
@@ -179,7 +183,7 @@ func settingsProblemsBecomeNotices(problem: SettingsProblem, text: String) async
     model.send(.select(.battery))
     #expect(model.content().page == .battery)
     #expect(model.content().title == "Battery")
-    #expect(model.content().subtitle.isEmpty)
+    #expect(model.content().subtitle == "Not checked yet.")
 }
 
 @MainActor @Test func theCheckListOpensAndCloses() {

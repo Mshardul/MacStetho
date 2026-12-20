@@ -8,6 +8,8 @@ public struct LastWorking: Sendable {
     public var processes: ProcessesLimits
     /// Memory limits.
     public var memory: MemoryLimits
+    /// Battery limits.
+    public var battery: BatteryLimits
     /// History limits.
     public var history: HistoryLimits
     /// Background collector limits.
@@ -19,6 +21,7 @@ public struct LastWorking: Sendable {
         processor: ProcessorLimits = .default,
         processes: ProcessesLimits = .default,
         memory: MemoryLimits = .default,
+        battery: BatteryLimits = .default,
         history: HistoryLimits = .default,
         background: BackgroundLimits = .default
     ) {
@@ -26,6 +29,7 @@ public struct LastWorking: Sendable {
         self.processor = processor
         self.processes = processes
         self.memory = memory
+        self.battery = battery
         self.history = history
         self.background = background
     }

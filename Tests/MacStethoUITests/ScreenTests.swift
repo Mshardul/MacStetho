@@ -40,7 +40,7 @@ private func screens() -> [(String, ScreenContent)] {
         ("home-not-read", screen(home(.couldNotCheck(.failed), free: 0))),
         ("home-switched-off", screen(home(.checked([]), free: 0, disabled: true))),
         ("home-notice", screen(fine, notices: ["Your settings file could not be read."])),
-        ("not-built", screen(.welcome, page: .battery)),
+        ("not-built", screen(.welcome, page: .network)),
     ]
 }
 

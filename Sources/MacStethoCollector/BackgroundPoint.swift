@@ -23,6 +23,8 @@ public enum BackgroundPoint {
         add("memory", "pressureLevel", light.pressureLevel.map(Double.init), .count)
         add("diskSpace", "freeBytes", light.diskFreeBytes.map(Double.init), .bytes)
         add("diskSpace", "totalBytes", light.diskTotalBytes.map(Double.init), .bytes)
+        add("battery", "chargePercent", light.batteryPercent, .percent)
+        add("battery", "capacityPercent", light.capacityPercent, .percent)
         guard !readings.isEmpty else { return nil }
         return HistoryPoint(
             takenAt: takenAt, readings: readings, processes: busiest(last ?? [], count: processesPerPoint))

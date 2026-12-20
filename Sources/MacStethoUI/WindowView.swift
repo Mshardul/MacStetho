@@ -96,6 +96,7 @@ public struct WindowView: View {
     private var reread: Command? {
         if content.page == .processes, content.processes.state == .ready { return .readProcesses }
         if content.page == .startup, content.startup.state == .ready { return .readStartup }
+        if content.page == .battery { return .readBattery }
         return nil
     }
 
@@ -120,6 +121,12 @@ public struct WindowView: View {
         case .memory: resourcePage(content.memory)
         case .processes: ProcessesPageView(content: content.processes, send: send)
         case .startup: StartupPageView(content: content.startup, send: send)
+        case .battery:
+            if let progress {
+                CheckingView(progress: progress)
+            } else {
+                BatteryPageView(content: content.battery, send: send)
+            }
         case .record: RecordView(tab: content.recordTab, history: content.history, report: content.report, send: send)
         case .settings:
             SettingsView(

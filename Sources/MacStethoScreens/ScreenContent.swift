@@ -21,6 +21,11 @@ public enum Phase: Equatable, Sendable {
     case home(HomeContent)
 }
 
+/// Which battery graph is shown.
+public enum BatteryGraph: Equatable, Sendable {
+    case capacity, today
+}
+
 /// A tab of the Record page.
 public enum RecordTab: String, CaseIterable, Sendable {
     case history = "History"
@@ -86,6 +91,12 @@ public enum Command: Equatable, Sendable {
     case readProcesses
     /// Reads the startup list again. The Startup page also reads when it is opened.
     case readStartup
+    /// Reads the Battery page's live lists again.
+    case readBattery
+    /// Picks an energy row, or closes the panel with `nil`.
+    case batteryPick(String?)
+    /// Which battery graph is shown.
+    case batteryGraph(BatteryGraph)
     /// Shows the panel for a startup item by its label, or closes it with `nil`.
     case startupPick(String?)
     /// Flips a startup item. Switching off from the list asks first, unless its panel was already shown.
@@ -208,6 +219,8 @@ public struct ScreenContent: Equatable, Sendable {
     public let processes: ProcessesPageContent
     /// What the Startup page shows.
     public let startup: StartupPageContent
+    /// What the Battery page shows.
+    public let battery: BatteryPageContent
     /// What the Record page's History tab shows.
     public let history: HistoryContent
     /// What Settings and the one-time dialogs show about checking in the background.
@@ -221,11 +234,13 @@ public struct ScreenContent: Equatable, Sendable {
         general: GeneralContent = GeneralContent(), report: String? = nil,
         processor: ResourcePageContent = .notChecked(.processor),
         memory: ResourcePageContent = .notChecked(.memory), processes: ProcessesPageContent = .notRead,
-        startup: StartupPageContent = .notRead, history: HistoryContent = .nothingSaved,
+        startup: StartupPageContent = .notRead, battery: BatteryPageContent = .empty,
+        history: HistoryContent = .nothingSaved,
         background: BackgroundContent = .off
     ) {
         self.processes = processes
         self.startup = startup
+        self.battery = battery
         self.background = background
         self.history = history
         self.processor = processor
@@ -253,6 +268,7 @@ public struct ScreenContent: Equatable, Sendable {
         case .memory: memory.title
         case .processes: processes.title
         case .startup: startup.title
+        case .battery: battery.title
         case .record: recordTab == .report ? "Health report to share" : "Medical record"
         default: page.name
         }

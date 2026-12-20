@@ -9,7 +9,7 @@ private func rows(_ disk: Panel.RowState = .fine, value: String = "98 GB free") 
     [
         Panel.Row(name: "Processor", value: "6%", state: .fine), Panel.Row(name: "Memory", value: "38%", state: .fine),
         Panel.Row(name: "Disk", value: value, state: disk),
-        Panel.Row(name: "Battery", value: "Not built yet", state: .none),
+        Panel.Row(name: "Battery", value: "Could not check", state: .unknown),
         Panel.Row(name: "Network", value: "Not built yet", state: .none),
     ]
 }

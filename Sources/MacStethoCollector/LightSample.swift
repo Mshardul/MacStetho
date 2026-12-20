@@ -22,12 +22,15 @@ public struct LightSample: Equatable, Sendable {
     public let batteryPercent: Double?
     /// Whether the Mac runs on battery.
     public let onBattery: Bool?
+    /// Capacity compared with when new, in percent, if it was read.
+    public let capacityPercent: Double?
 
     /// A reading. Anything not given is "could not read".
     public init(
         takenAt: Date, wholeMacPercent: Double? = nil, memoryUsedBytes: Int64? = nil, memoryTotalBytes: Int64? = nil,
         swapUsedBytes: Int64? = nil, pressureLevel: Int? = nil, diskFreeBytes: Int64? = nil,
-        diskTotalBytes: Int64? = nil, batteryPercent: Double? = nil, onBattery: Bool? = nil
+        diskTotalBytes: Int64? = nil, batteryPercent: Double? = nil, onBattery: Bool? = nil,
+        capacityPercent: Double? = nil
     ) {
         self.takenAt = takenAt
         self.wholeMacPercent = wholeMacPercent
@@ -39,6 +42,7 @@ public struct LightSample: Equatable, Sendable {
         self.diskTotalBytes = diskTotalBytes
         self.batteryPercent = batteryPercent
         self.onBattery = onBattery
+        self.capacityPercent = capacityPercent
     }
 
     /// The same reading, stamped with the collector's own clock, so one timeline serves the whole loop.
@@ -47,7 +51,7 @@ public struct LightSample: Equatable, Sendable {
             takenAt: date, wholeMacPercent: wholeMacPercent, memoryUsedBytes: memoryUsedBytes,
             memoryTotalBytes: memoryTotalBytes, swapUsedBytes: swapUsedBytes, pressureLevel: pressureLevel,
             diskFreeBytes: diskFreeBytes, diskTotalBytes: diskTotalBytes, batteryPercent: batteryPercent,
-            onBattery: onBattery)
+            onBattery: onBattery, capacityPercent: capacityPercent)
     }
 }
 

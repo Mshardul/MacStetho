@@ -104,7 +104,10 @@ public final class BackgroundModel {
                 light: collected.lastLight, problems: collected.problems, now: now(),
                 checkedAt: scan?.lastRun?.checkedAt, diskLimits: scan?.settings.diskSpace ?? .default,
                 choices: background, login: login, permission: permission, context: base, windowOpen: windowOpen,
-                progress: progress, moodFollows: scan?.choices.current.moodFollowsMac ?? true))
+                progress: progress, moodFollows: scan?.choices.current.moodFollowsMac ?? true,
+                sleepHold: !collected.sleepFindings.isEmpty,
+                batteryWorn: scan?.lastRun?.findings.contains { $0.id == "battery.worn" } ?? false,
+                batteryFailed: scan?.lastRun?.findings.contains { $0.id == "battery.failure" } ?? false))
     }
 
     /// What the window shows about the background.
