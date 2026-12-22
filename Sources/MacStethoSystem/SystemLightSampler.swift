@@ -16,13 +16,15 @@ public final class SystemLightSampler: LightSampling {
         let battery = PowerSource.battery()
         let disk = try? await SystemDiskSpaceReader().startupDiskSpace()
         let swap = try? MemoryStatistics.swap()
+        let network = try? await SystemInterfaceTrafficReader().counters()
         return LightSample(
             takenAt: Date(), wholeMacPercent: processorPercent(),
             memoryUsedBytes: try? MemoryStatistics.usedBytes(),
             memoryTotalBytes: Int64(clamping: ProcessInfo.processInfo.physicalMemory), swapUsedBytes: swap?.used,
             pressureLevel: (try? MemoryStatistics.pressure()).map(Self.level), diskFreeBytes: disk?.freeBytes,
             diskTotalBytes: disk?.totalBytes, batteryPercent: battery.percent, onBattery: battery.onBattery,
-            capacityPercent: SystemBatteryHealthReader.capacityPercent())
+            capacityPercent: SystemBatteryHealthReader.capacityPercent(),
+            networkReceivedBytes: network?.receivedBytes, networkSentBytes: network?.sentBytes)
     }
 
     /// The memory check's own numbering of how hard memory is pressed.

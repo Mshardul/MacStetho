@@ -29,11 +29,11 @@ struct CheckupRun: Sendable {
     }
 
     @MainActor
-    func home(_ list: IgnoreList, sleepFindings: [Finding] = []) -> HomeContent {
+    func home(_ list: IgnoreList, sleepFindings: [Finding] = [], leftoverFindings: [Finding] = []) -> HomeContent {
         HomeContent(
             results: results,
             hidden: Set(findings.filter(list.hides).map(\.id)), disabled: disabled,
-            sleepFindings: sleepFindings)
+            sleepFindings: sleepFindings, leftoverFindings: leftoverFindings)
     }
 
     @MainActor

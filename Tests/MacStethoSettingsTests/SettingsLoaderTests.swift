@@ -228,3 +228,25 @@ func oneBadValueDoesNotSpoilTheOthers(entry: String, key: String) throws {
         #expect(loaded.settings.diskSpace == .default)
     }
 }
+
+@Test func networkLimitsFallBackFieldByField() throws {
+    try withFile(#"{"version": 1, "network": {"leftoverFloorMegabytes": 50}}"#) { file in
+        let loaded = SettingsLoader(file: file).load()
+        #expect(loaded.settings.network.leftoverFloorMegabytes == 50)
+        #expect(loaded.settings.network.rateSamples == 2)
+        #expect(loaded.settings.network.rateSpacingMilliseconds == 1000)
+        #expect(loaded.settings.network.nettopTimeoutSeconds == 8)
+        #expect(loaded.problems.isEmpty)
+    }
+    try withFile(#"{"version": 1, "network": {"leftoverFloorMegabytes": 0, "rateSamples": 3}}"#) { file in
+        let loaded = SettingsLoader(file: file).load()
+        #expect(loaded.settings.network.leftoverFloorMegabytes == 50)
+        #expect(loaded.settings.network.rateSamples == 3)
+        #expect(loaded.problems == [.invalidNetworkLimits])
+    }
+    try withFile(#"{"version": 1}"#) { file in
+        let loaded = SettingsLoader(file: file).load()
+        #expect(loaded.settings.network == .default)
+        #expect(loaded.problems.isEmpty)
+    }
+}

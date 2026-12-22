@@ -3,6 +3,8 @@ import MacStethoCore
 import MacStethoEngine
 import MacStethoHistory
 import MacStethoSettings
+import MacStethoTreatment
+import NetworkCheck
 import Observation
 
 /// The state behind the window: what is on screen and the checkup that is running.
@@ -35,6 +37,10 @@ public final class ScanModel {
     let processes: ProcessesKeeper
     let startup: StartupKeeper
     let battery: BatteryKeeper
+    let network: NetworkKeeper
+    let treatment: TreatKeeper
+    let ledger: NetworkLedger
+    let interfaces: any InterfaceTrafficReading
     /// The startup item a notification asked to pick, until the page's read ends.
     var pendingStartupPick: String?
     private let engine = CheckupEngine(checks: [])
@@ -59,17 +65,31 @@ public final class ScanModel {
         energy: any EnergyRankingReading = NoEnergyRanking(),
         sleep: any SleepHoldingReading = NoSleepHolding(),
         bluetooth: any BluetoothBatteryReading = NoBluetoothBattery(),
+        interfaces: any InterfaceTrafficReading = NoInterfaceTraffic(),
+        apps: any AppTrafficReading = NoAppTrafficReading(),
+        connections: any ConnectionReading = NoConnections(),
+        ledger: NetworkLedger = NetworkLedger(DayLedger(processReadInterval: .seconds(300))),
+        ledgerFile: (any DayLedgerClearing)? = nil,
+        networkPause: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        treater: Treater? = nil, activity: any ActivityLogging = NoActivityLog(),
         minimumCheckingTime: Duration = .seconds(1),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
-        self.history = HistoryKeeper(store: history, now: now)
+        self.ledger = ledger
+        self.interfaces = interfaces
+        self.history = HistoryKeeper(store: history, now: now, ledger: ledger, ledgerFile: ledgerFile)
         processes = ProcessesKeeper(inventory: inventory)
         startup = StartupKeeper(reader: startupReader, switcher: startupSwitcher, inventory: inventory)
         battery = BatteryKeeper(energy: energy, sleep: sleep, bluetooth: bluetooth)
+        network = NetworkKeeper(
+            interfaces: interfaces, apps: apps, connections: connections, inventory: inventory, ledger: ledger,
+            now: now, pause: networkPause)
         loadSettings = settings
         makeChecks = checks
         reader = machine
-        self.ignored = IgnoreList(store: ignored)
+        let list = IgnoreList(store: ignored)
+        self.ignored = list
+        treatment = TreatKeeper(treater: treater, activity: activity, ignored: list, now: now)
         choices = SavedChoices(store: preferences)
         hold = minimumCheckingTime
         self.now = now
@@ -102,6 +122,7 @@ extension ScanModel {
         processes.release()
         startup.release()
         battery.release()
+        network.release()
     }
 
     /// Does what the user asked. What needs the Mac itself is left to the app.
@@ -129,15 +150,19 @@ extension ScanModel {
         let processes = processesPage
         let startup = startupPage
         let battery = batteryPage
+        let network = networkPage
+        let treat = TreatContent(
+            run: lastRun, list: ignored, chosen: navigation.chosen, moodFollows: follows, keeper: treatment)
         return ScreenContent(
             page: navigation.page, phase: phase,
             subtitle: subtitle(pages: [
                 .processor: processor.subtitle, .memory: memory.subtitle, .processes: processes.subtitle,
-                .startup: startup.subtitle, .battery: battery.subtitle,
+                .startup: startup.subtitle, .battery: battery.subtitle, .network: network.subtitle,
+                .treat: treat.subtitle,
             ]),
             chip: machine?.chip,
             notices: notices + [choices.notice].compactMap { $0 }, showsCheckList: navigation.showsCheckList,
-            treat: TreatContent(run: lastRun, list: ignored, chosen: navigation.chosen, moodFollows: follows),
+            treat: treat,
             ignored: IgnoredContent(list: ignored, moodFollows: follows), recordTab: navigation.recordTab,
             settingsTab: navigation.settingsTab,
             general: GeneralContent(
@@ -147,8 +172,8 @@ extension ScanModel {
                 machine: machine, list: ignored, app: background?.appCost,
                 sleepHolds: background?.collected.sleepFindings.count ?? 0),
             processor: processor, memory: memory, processes: processes, startup: startup, battery: battery,
-            history: historyContent,
-            background: background?.windowContent() ?? .off)
+            network: network, history: historyContent,
+            background: background?.windowContent() ?? .off, projectFolders: projectFoldersContent)
     }
 
     /// Returns when no checkup is running.
@@ -160,8 +185,8 @@ extension ScanModel {
         let loaded = loadSettings(
             LastWorking(
                 diskSpace: settings.diskSpace, processor: settings.processor, processes: settings.processes,
-                memory: settings.memory, battery: settings.battery, history: settings.history,
-                background: settings.background))
+                memory: settings.memory, battery: settings.battery, network: settings.network,
+                history: settings.history, background: settings.background))
         settings = loaded.settings
         notices = loaded.problems.map(\.notice)
     }
@@ -175,6 +200,7 @@ extension ScanModel {
 
     private func start() {
         if case .checking = stage { return }
+        treatment.checkupStarted()
         reloadSettings()
         loadSavedOnce()
         navigation.showsCheckList = false
@@ -212,6 +238,7 @@ extension ScanModel {
         let began = clock.now
         await engine.replace(checks: checks, disabled: disabled)
         let total = checks.count { !disabled.contains($0.id) }
+        await feedNetworkLedger()
         let results = await engine.run { _ in
             Task { @MainActor in self.advance(run: number, of: total) }
         }
@@ -235,6 +262,7 @@ extension ScanModel {
 
     private func show(_ finished: CheckupRun) {
         lastRun = finished
+        treatment.newCheckup()
         navigation.picked = nil
         stage = .home
         ignored.dismissMessage()
@@ -249,7 +277,10 @@ extension ScanModel {
             changeProcessesPage(to: page)
             changeStartupPage(to: page)
             changeBatteryPage(to: page)
-        } else if handleStartup(command) || handleBattery(command) {
+            changeNetworkPage(to: page)
+        } else if handleStartup(command) || handleBattery(command) || handleNetwork(command) || handleTreat(command)
+            || changeProjectFolders(command)
+        {
             return
         }
         navigation.apply(command)

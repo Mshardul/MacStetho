@@ -11,6 +11,16 @@ public enum Format {
         "\(gigabytes(freeBytes, .down)) GB free of \(gigabytes(totalBytes, .toNearestOrAwayFromZero))"
     }
 
+    /// Bytes as GB with one decimal, counted as 1,000,000,000 bytes, as "4.1".
+    static func decimalGigabytes(_ bytes: Double) -> String {
+        String(format: "%.1f", bytes / bytesPerGigabyte)
+    }
+
+    /// A rate as MB/s with one decimal, counted as 1,000,000 bytes, as "2.4".
+    static func megabytesPerSecond(_ bytesPerSecond: Double) -> String {
+        String(format: "%.1f", bytesPerSecond / 1_000_000)
+    }
+
     /// Bytes as whole GB. Rounding down, less than one is not said as none.
     static func gigabytes(_ bytes: Double, _ rule: FloatingPointRoundingRule) -> String {
         let amount = (bytes / bytesPerGigabyte).rounded(rule)

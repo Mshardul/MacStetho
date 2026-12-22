@@ -107,7 +107,18 @@ public final class BackgroundModel {
                 progress: progress, moodFollows: scan?.choices.current.moodFollowsMac ?? true,
                 sleepHold: !collected.sleepFindings.isEmpty,
                 batteryWorn: scan?.lastRun?.findings.contains { $0.id == "battery.worn" } ?? false,
-                batteryFailed: scan?.lastRun?.findings.contains { $0.id == "battery.failure" } ?? false))
+                batteryFailed: scan?.lastRun?.findings.contains { $0.id == "battery.failure" } ?? false,
+                leftoverNetwork: leftoverNetwork, networkFailed: networkFailed))
+    }
+
+    private var leftoverNetwork: Bool {
+        if !collected.leftoverFindings.isEmpty { return true }
+        return scan?.lastRun?.findings.contains { $0.id.hasPrefix("network.leftover.") } ?? false
+    }
+
+    private var networkFailed: Bool {
+        if case .couldNotCheck = scan?.lastRun?.result(for: "network")?.outcome { return true }
+        return false
     }
 
     /// What the window shows about the background.

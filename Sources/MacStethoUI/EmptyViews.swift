@@ -3,13 +3,14 @@ import SwiftUI
 
 /// The doctor in the middle of an otherwise empty page, with a few words.
 struct EmptyPage<Below: View>: View {
+    var mood: Mood = .content
     let title: String
     let text: String
     @ViewBuilder let below: Below
 
     var body: some View {
         VStack(spacing: Theme.Space.medium) {
-            DoctorView(mood: .content, size: 220)
+            DoctorView(mood: mood, size: 220)
             Text(title).type(.display, 21, 700).foregroundStyle(Theme.Palette.textBright)
             Text(text)
                 .type(.body, 14)

@@ -1,7 +1,7 @@
 ---
 role: spec
 created: 2026-12-14
-last_updated: 2026-12-20
+last_updated: 2026-12-22
 status: approved
 ---
 
@@ -24,7 +24,7 @@ Priorities: **Must** and **Good** are for the first public release, **Low** may 
 
 ### Blocked in Group A
 
-An item is ready again when the task it waits on is built. The mood preference, also in Group A, was not blocked and is built. The grey menu bar icon waited on the menu bar item, which is built, so it is built too.
+An item is ready again when the task it waits on is built. The first cleanup, [Developer leftovers](2026-12-22-developer-leftovers-design.md), is built, and with it the treatment flow: preview, confirmation by risk level, Trash or delete, bulk choice without Risky, unrecognised never Safe, the encrypted activity log, and no cleanup if the ignore list cannot be read. The mood preference, also in Group A, was not blocked and is built. The grey menu bar icon waited on the menu bar item, which is built, so it is built too.
 
 | Item | Waits on | Group |
 |---|---|---|
@@ -32,11 +32,7 @@ An item is ready again when the task it waits on is built. The mood preference, 
 | Exports in a separate folder | A consumer of exports (the full report, or outside access). The rules are written in the [History design](2026-12-18-history-design.md); the code waits | B |
 | Scheduled checkup | A schedule and a full checkup that runs unattended. The background collector it waited on is built ([Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md)) and takes only light readings | B |
 | Specialist checkups | Processor and Memory: more than one check to choose from | B |
-| Preview; confirmation by risk level; Trash or delete | Disk map and files, or Developer leftovers: the first cleanup | C |
-| Bulk choice without Risky; unrecognised never Safe | the first cleanup, as above | C |
-| Activity log | the first cleanup, as above; also encryption, since it holds file names | C |
-| Restore from Trash and cleanup history | the activity log | C |
-| No cleanup if the ignore list cannot be read | the first cleanup | C |
+| Restore from Trash and cleanup history | its own slice. The activity log it needs is built ([Developer leftovers](2026-12-22-developer-leftovers-design.md)) | C |
 | Add a file or folder to the ignore list | Disk map and files: the file scanner | C |
 | Add an app to the ignore list | Apps: the list of apps | C |
 | Folders the user adds | Disk map and files: the file scanner | C |
@@ -51,7 +47,7 @@ An item is ready again when the task it waits on is built. The mood preference, 
 |---|---|---|---|---|
 | Processor | use over time; app owning each helper; stuck and leftover processes\*; quit and force quit | ports in use | pausing apps | |
 | Memory | pressure; swap trend; steady growth\*; forgotten development servers\* | | | |
-| Network | use per app; trends | current connections per app\* | | |
+| Network | use per app; trends (built, [Network](2026-12-20-network-design.md)) | current connections per app\* (built) | | |
 | Battery and sensors | health; drain per app; Bluetooth device battery; what blocks sleep\* (built, [Battery](2026-12-20-battery-design.md)) | charge limit and two-limiter warning\* (built) | temperatures | |
 | Startup and background | list, owning app, switch off | alert for a new item | | |
 | Processes | own page: running processes, what started each, use now and over time, open ports, plain explanation for known ones | | | |
@@ -61,11 +57,11 @@ An item is ready again when the task it waits on is built. The mood preference, 
 
 ### Blocked in Group B
 
-The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md) is built: the menu bar item and panel, the background collector, and alerts for a full disk and a stuck app. [Processes](2026-12-19-processes-design.md) is built: the Processes page with its By app, All and Ports views, and with it the Processor Good item "ports in use". [Startup](2026-12-20-startup-design.md) is built: the list, the owning app and memory, and a real switch for the user's own launch agents, with instructions for the rest. [New startup-item alert](2026-12-20-startup-alert-design.md) is built: a background read, a saved list of items seen switched on, and one notification per newly switched-on item. [Battery](2026-12-20-battery-design.md) is built: health, drain per app now, Bluetooth device battery, what blocks sleep, charge limit and the two-limiter warning. An item is ready again when the task it waits on is built.
+The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), is point in time. [History](2026-12-18-history-design.md) is built and adds processor use over time, the swap trend and steady growth. [Menu bar and alerts](2026-12-19-menu-bar-and-alerts-design.md) is built: the menu bar item and panel, the background collector, and alerts for a full disk and a stuck app. [Processes](2026-12-19-processes-design.md) is built: the Processes page with its By app, All and Ports views, and with it the Processor Good item "ports in use". [Startup](2026-12-20-startup-design.md) is built: the list, the owning app and memory, and a real switch for the user's own launch agents, with instructions for the rest. [New startup-item alert](2026-12-20-startup-alert-design.md) is built: a background read, a saved list of items seen switched on, and one notification per newly switched-on item. [Battery](2026-12-20-battery-design.md) is built: health, drain per app now, Bluetooth device battery, what blocks sleep, charge limit and the two-limiter warning. [Network](2026-12-20-network-design.md) is built: live rates, today's bytes per app, traffic history, leftover-download findings and current connections as numeric addresses; its real readers are compiled but have not yet been run on a real Mac. An item is ready again when the task it waits on is built.
 
 | Item | Waits on | Group |
 |---|---|---|
-| Processor and Memory: quit and force quit | the treatment flow, with its confirmation by risk level | C |
+| Processor and Memory: quit and force quit | its own slice. The treatment flow it needs is built ([Developer leftovers](2026-12-22-developer-leftovers-design.md)) | C |
 | Alert that an update is ready | Updates and distribution: self-update | E |
 | Mute for today on a disk alert | Disk: a page to mute it from. The Settings switch still silences the whole kind | C |
 
@@ -76,6 +72,10 @@ The first slice, [Processor and Memory](2026-12-17-processor-memory-design.md), 
 | Disk map and files | map and explorer; large and old files; installer files; what grew; System Data breakdown; phone backups and old iOS updates | duplicates; hidden snapshots; synced cloud space; move to external drive | similar photos; empty folders and broken links; Messages attachments | similar videos and music |
 | Developer leftovers | Xcode, npm, pnpm and other caches; project build folders; local AI models | projects untouched for months\* | | |
 | Apps | uninstall with leftovers; unused apps | leftovers of removed apps; extensions and plugins; Intel app warnings | | app update checks; cleanup when an app is moved to Trash |
+
+### Built in Group C
+
+[Developer leftovers](2026-12-22-developer-leftovers-design.md) is built: Xcode, npm, pnpm and other caches, and project build folders found in the project folders list, with the treatment flow. Still open in that row: local AI models, and "projects untouched for months". The project folders list in Settings is a stand-in for the file scanner, which replaces it when Disk map and files is built.
 
 ## Group D: App details
 

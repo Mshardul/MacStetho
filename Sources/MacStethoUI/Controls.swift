@@ -70,6 +70,8 @@ struct NoticeView: View {
 struct ProgressBar: View {
     let progress: Double
     var width: CGFloat = 450
+    /// What VoiceOver calls the bar.
+    var label = "Checkup progress"
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -78,7 +80,7 @@ struct ProgressBar: View {
         }
         .frame(width: width, height: 10)
         .accessibilityElement()
-        .accessibilityLabel("Checkup progress")
+        .accessibilityLabel(label)
         .accessibilityValue("\(Int(min(max(progress, 0), 1) * 100)) percent")
     }
 }

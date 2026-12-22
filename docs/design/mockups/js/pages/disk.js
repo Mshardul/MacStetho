@@ -22,7 +22,7 @@
   const video = { title: 'screen-recording.mov', risk: 'careful', why: 'A video you made. Not opened for 14 months.', lose: 'It is your own file. Once the Trash is emptied it is gone unless you have another copy.', items: [['Folder', 'Movies'], ['Made', 'September 2025'], ['Size', '7.8 GB']] };
   const packages = { title: 'demo-app packages', risk: 'careful', why: 'Downloaded packages and build output. The project has not changed in 5 months.', lose: 'They download again next time you work on it. Your code is not touched.', items: [['node_modules', '5.6 GB'], ['build output', '0.8 GB']] };
 
-  const backup = MS.findings.find((f) => f.id === 'backup');
+  const backup = { id: 'backup', title: 'Delete an old phone backup', short: 'May be the only copy', size: 11.0, risk: 'risky', why: 'This backup is 14 months old.', lose: 'Messages and photos that exist only in this backup are lost once the Trash is emptied.', items: [['Backup made', 'October 2025'], ['Device', 'Phone']] };
   const trash = MS.button('Move to Trash');
   const disk = MS.diskScreen;
   const areas = MS.health('ok', 'ok', 'bad', 'ok');

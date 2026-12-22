@@ -1,6 +1,7 @@
-import MacStethoScreens
 import MacStethoSettings
 import Testing
+
+@testable import MacStethoScreens
 
 private func home(_ phase: Phase) -> HomeContent? {
     if case .home(let home) = phase { home } else { nil }
@@ -98,4 +99,33 @@ private func checkedUp(_ model: ScanModel) async {
     await gate.open()
     await model.waitForCheck()
     #expect(home(model.content().phase)?.mood == .content)
+}
+
+@MainActor @Test func projectFoldersSurviveRestart() async {
+    let store = FakePreferences()
+    let choices = SavedChoices(store: store)
+    choices.setProjectFolders(["Work/Apps", "Sandbox"])
+    await choices.wait()
+    #expect(choices.current.projectFolders == ["Work/Apps", "Sandbox"])
+
+    let restarted = SavedChoices(store: store)
+    restarted.load()
+    await restarted.wait()
+    #expect(restarted.current.projectFolders == ["Work/Apps", "Sandbox"])
+}
+
+@MainActor @Test func nilMeansGuessList() async {
+    let choices = SavedChoices(store: FakePreferences())
+    choices.load()
+    await choices.wait()
+    #expect(choices.current.projectFolders == nil)
+    #expect(choices.projectFolders == SavedChoices.guessedProjectFolders)
+    #expect(SavedChoices.guessedProjectFolders == ["Developer", "Projects", "Code", "Documents/GitHub", "Sites"])
+
+    choices.setProjectFolders(["Sandbox"])
+    await choices.wait()
+    #expect(choices.projectFolders == ["Sandbox"])
+    choices.setProjectFolders(nil)
+    await choices.wait()
+    #expect(choices.projectFolders == SavedChoices.guessedProjectFolders)
 }

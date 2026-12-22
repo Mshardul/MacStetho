@@ -25,6 +25,8 @@ public protocol Check: Sendable {
     func reportLines(_ facts: Facts) -> [ReportLine]
     /// The list a page shows, never saved. Reads nothing.
     func details(_ facts: Facts) -> ResourceDetails?
+    /// What a cleanup could remove, never saved. Reads nothing.
+    func cleanup(_ facts: Facts) -> [CleanupItem]
 }
 
 extension Check {
@@ -37,6 +39,9 @@ extension Check {
     /// No list, unless a check has one for a page.
     public func details(_ facts: Facts) -> ResourceDetails? { nil }
 
+    /// Nothing to remove, unless a check finds items.
+    public func cleanup(_ facts: Facts) -> [CleanupItem] { [] }
+
     /// Runs the check. A failure becomes "could not check".
     ///
     /// Always off the caller's actor: a slow check must never keep the engine from hearing Stop.
@@ -46,7 +51,7 @@ extension Check {
             let facts = try await collect()
             return result(
                 .checked(judge(facts)), readings: readings(facts), report: reportLines(facts),
-                details: details(facts))
+                details: details(facts), cleanup: cleanup(facts))
         } catch ReadError.permissionDenied {
             return result(.couldNotCheck(.permissionDenied))
         } catch ReadError.unavailable {
@@ -58,11 +63,11 @@ extension Check {
 
     private func result(
         _ outcome: CheckOutcome, readings: [Metric] = [], report: [ReportLine] = [],
-        details: ResourceDetails? = nil
+        details: ResourceDetails? = nil, cleanup: [CleanupItem] = []
     ) -> CheckResult {
         CheckResult(
             checkID: id, area: area, outcome: outcome, readings: readings, report: report,
-            details: details)
+            details: details, cleanup: cleanup)
     }
 }
 

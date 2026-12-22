@@ -42,8 +42,13 @@
     { name: 'Downloads', note: 'Searched for large, old and duplicate files.', value: '' },
     { name: 'Desktop', note: 'Searched for large and old files.', value: '' },
     { name: 'Trash', note: 'Counted as room you can get back.', value: '' },
-    { name: 'Code', note: 'Searched for old build folders.', value: act('Remove') },
   ]);
+
+  const projectRows = (names) => names.length
+    ? names.map((name) => ({ name, note: 'Searched for build folders.', value: act('Remove') }))
+    : [{ name: 'No project folders', note: 'I will not look for build folders.', value: '' }];
+  const projects = (names) => `${plain([{ name: 'Project folders', note: 'Where I look for build folders.', value: '' }])}${plain(projectRows(names))}${MS.buttons(MS.button('Add a folder'))}`;
+  const projectsHelp = '<p>I look inside these folders, a few levels down, for build folders you can clear.</p><p>I never touch your own code.</p><p>If I look in Documents, macOS may ask you first. Say no and I just skip that folder.</p>';
 
   const ignored = [
     { name: 'demo-app build folder', note: 'ignored 3 weeks ago', value: act('Stop ignoring') },
@@ -81,6 +86,8 @@
     ] },
     { id: 'folders', name: 'Folders', views: [
       { name: 'Folders', note: 'Limits such as "idle for 3 days" live in a settings file.', render: () => settings({ section: 'Folders', left: `${folders}${MS.buttons(MS.button('Add folder'), act('Open settings file'))}`, right: bubble(fine, 'Where I search', '<p>I search these for files you can clear.</p><p>I never look inside your Photos library.</p>') }) },
+      { name: 'Project folders', note: 'My first guesses. Entries show the folder name only.', render: () => settings({ section: 'Folders', left: projects(['Developer', 'Projects', 'Code', 'Sites']), right: bubble(fine, 'Where I look for builds', projectsHelp) }) },
+      { name: 'No project folders', note: 'All removed.', render: () => settings({ section: 'Folders', left: projects([]), right: unsure('Nowhere to look', '<p>Without a folder I will not find build folders.</p><p>Add one when you are ready.</p>') }) },
     ] },
     { id: 'ignored', name: 'Ignored', views: [
       { name: 'Ignored', render: () => settings({ section: 'Ignored', left: ignoreList(ignored), right: bubble(fine, 'Left alone', ignoreHelp) }) },

@@ -97,7 +97,7 @@ public struct HomeContent: Equatable, Sendable {
     /// check from a missing one, and `hidden` holds the ids of ignored findings.
     public init(
         results: CheckupResults, hidden: Set<String> = [], disabled: Set<String> = [],
-        sleepFindings: [Finding] = []
+        sleepFindings: [Finding] = [], leftoverFindings: [Finding] = []
     ) {
         let processor = ResourceReport(
             kind: .processor, results: results, disabled: disabled.contains("processor"), hidden: hidden)
@@ -112,7 +112,30 @@ public struct HomeContent: Equatable, Sendable {
         let reports: [any AreaSummary] = [processor, memory, disk, battery]
         let parts = reports.map(\.part)
         let said = Self.mostSerious(of: reports)
-        self.init(title: said.title, speech: said.speech, parts: parts, mood: .following(parts.map(\.state)))
+        let network = Self.networkState(
+            results: results, hidden: hidden, disabled: disabled.contains("network"), leftover: leftoverFindings)
+        self.init(
+            title: said.title, speech: said.speech, parts: parts,
+            mood: .following(parts.map(\.state) + [network]))
+    }
+
+    /// Network is not on the picture. A leftover download still strains the mood, and a failed read puzzles it.
+    private static func networkState(
+        results: CheckupResults, hidden: Set<String>, disabled: Bool, leftover: [Finding]
+    ) -> PartState {
+        if disabled { return .switchedOff }
+        let outcome = AreaOutcome(
+            results: results, checkID: "network", disabled: false, hidden: hidden, whenMissing: .notBuilt)
+        let extra = leftover.filter { !hidden.contains($0.id) }
+        switch outcome {
+        case .couldNotCheck: return .couldNotCheck
+        case .checked(let shown, _):
+            return shown.isEmpty && extra.isEmpty ? .healthy : .strained
+        case .ignored:
+            return extra.isEmpty ? .ignored : .strained
+        default:
+            return extra.isEmpty ? .notBuilt : .strained
+        }
     }
 
     /// The title and speech of the area in the worst state. Several areas in the same good or switched-off

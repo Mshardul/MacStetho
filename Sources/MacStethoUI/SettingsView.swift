@@ -1,12 +1,15 @@
 import MacStethoScreens
 import SwiftUI
 
-/// The settings. Only the General, Alerts and Ignored tabs are built.
+/// The settings. Only the General, Alerts, Folders and Ignored tabs are built.
 struct SettingsView: View {
     let tab: SettingsTab
     let general: GeneralContent
     let background: BackgroundContent
     let ignored: IgnoredContent
+    let projectFolders: ProjectFoldersContent
+    /// Asks for a folder, by its name from the home folder. Nil if none was chosen.
+    let chooseFolder: @MainActor () -> String?
     let send: (Command) -> Void
 
     var body: some View {
@@ -20,6 +23,7 @@ struct SettingsView: View {
         switch tab {
         case .general: GeneralView(general: general, background: background, send: send)
         case .alerts: AlertsView(background: background, send: send)
+        case .folders: ProjectFoldersView(folders: projectFolders, chooseFolder: chooseFolder, send: send)
         case .ignored: IgnoredView(ignored: ignored, send: send)
         default: NotBuiltView()
         }

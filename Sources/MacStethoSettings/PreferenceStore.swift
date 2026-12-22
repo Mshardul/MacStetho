@@ -8,12 +8,27 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var keepHistory: Bool
     /// The choices about checking in the background.
     public var background: BackgroundChoices
+    /// The folders that hold the user's projects, named from the home folder (such as `Documents/GitHub`).
+    /// `nil` means the user has not chosen, so the guessed list is used.
+    public var projectFolders: [String]?
+
+    /// Where projects usually live, named from the home folder. Used until the user chooses.
+    public static let guessedProjectFolders = ["Developer", "Projects", "Code", "Documents/GitHub", "Sites"]
+
+    /// The folders to look in for projects, named from the home folder: the chosen ones, or the guess.
+    public var projectFoldersInUse: [String] {
+        projectFolders ?? Self.guessedProjectFolders
+    }
 
     /// The choices of a user who changed nothing, unless told otherwise.
-    public init(moodFollowsMac: Bool = true, keepHistory: Bool = true, background: BackgroundChoices = .init()) {
+    public init(
+        moodFollowsMac: Bool = true, keepHistory: Bool = true, background: BackgroundChoices = .init(),
+        projectFolders: [String]? = nil
+    ) {
         self.moodFollowsMac = moodFollowsMac
         self.keepHistory = keepHistory
         self.background = background
+        self.projectFolders = projectFolders
     }
 
     /// Reads a file saved before a choice existed: the choice takes its usual value.
@@ -22,6 +37,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         moodFollowsMac = try values.decode(Bool.self, forKey: .moodFollowsMac)
         keepHistory = try values.decodeIfPresent(Bool.self, forKey: .keepHistory) ?? true
         background = try values.decodeIfPresent(BackgroundChoices.self, forKey: .background) ?? BackgroundChoices()
+        projectFolders = try values.decodeIfPresent([String].self, forKey: .projectFolders)
     }
 }
 
@@ -69,7 +85,7 @@ public struct PreferenceStore: PreferenceStoring {
         _ = try await load()
         let saved = Saved(
             version: Self.version, moodFollowsMac: preferences.moodFollowsMac, keepHistory: preferences.keepHistory,
-            background: preferences.background)
+            background: preferences.background, projectFolders: preferences.projectFolders)
         try file.write(JSONEncoder().encode(saved))
     }
 
@@ -82,5 +98,6 @@ public struct PreferenceStore: PreferenceStoring {
         let moodFollowsMac: Bool
         let keepHistory: Bool
         let background: BackgroundChoices
+        let projectFolders: [String]?
     }
 }

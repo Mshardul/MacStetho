@@ -31,7 +31,7 @@ The store is local, encrypted, for the user only, and cleaned up on time. It hol
 - An "Export history" action or an exports folder in code. Only its rules are written here (*Exports: rules only*).
 - Summarising old points into daily averages. It is needed only when the timed checkup makes the store grow, and the store's protocol leaves room for it.
 - Per-process history for every process. Only the busiest few are kept.
-- Network and disk growth over time. Battery capacity and charge are stored in [Battery](2026-12-20-battery-design.md).
+- Disk growth over time. Network traffic is stored in [Network](2026-12-20-network-design.md). Battery capacity and charge are stored in [Battery](2026-12-20-battery-design.md).
 
 ## Anti-goals
 

@@ -63,6 +63,18 @@ enum LibProc {
 
     /// The same, but nil when the process's files cannot be read, so "none" and "not shown" differ.
     static func readableListeningPorts(_ id: Int32) -> [Int]? {
+        guard let sockets = socketFiles(id) else { return nil }
+        return Set(sockets.compactMap { listeningPort(id, file: $0) }).sorted()
+    }
+
+    /// Sockets that have a remote address. Listening TCP is left out. Nil when the files cannot be read.
+    static func readableConnections(_ id: Int32) -> [NetworkConnection]? {
+        guard let sockets = socketFiles(id) else { return nil }
+        return sockets.compactMap { connection(id, file: $0) }
+    }
+
+    /// Socket file numbers, or nil when the process's files cannot be read.
+    private static func socketFiles(_ id: Int32) -> [Int32]? {
         let needed = proc_pidinfo(id, PROC_PIDLISTFDS, 0, nil, 0)
         guard needed > 0 else { return needed == 0 ? [] : nil }
         let stride = MemoryLayout<proc_fdinfo>.stride
@@ -71,20 +83,76 @@ enum LibProc {
             proc_pidinfo(id, PROC_PIDLISTFDS, 0, $0.baseAddress, Int32($0.count))
         }
         guard filled > 0 else { return nil }
-        let sockets = files.prefix(Int(filled) / stride).filter { $0.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) }
-        return Set(sockets.compactMap { listeningPort(id, file: $0.proc_fd) }).sorted()
+        return files.prefix(Int(filled) / stride)
+            .filter { $0.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) }
+            .map(\.proc_fd)
     }
 
     /// The local port of a TCP socket that is listening, or nil for any other file.
     private static func listeningPort(_ id: Int32, file: Int32) -> Int? {
-        var info = socket_fdinfo()
-        let size = Int32(MemoryLayout<socket_fdinfo>.size)
-        guard proc_pidfdinfo(id, file, PROC_PIDFDSOCKETINFO, &info, size) == size,
-            info.psi.soi_kind == SOCKINFO_TCP,
+        guard let info = socketInfo(id, file: file), info.psi.soi_kind == SOCKINFO_TCP,
             info.psi.soi_proto.pri_tcp.tcpsi_state == TSI_S_LISTEN
         else { return nil }
-        let port = UInt16(truncatingIfNeeded: info.psi.soi_proto.pri_tcp.tcpsi_ini.insi_lport)
-        return Int(UInt16(bigEndian: port))
+        return Int(port(info.psi.soi_proto.pri_tcp.tcpsi_ini.insi_lport))
+    }
+
+    /// A TCP or UDP socket with a non-zero foreign address. Listening TCP is left out.
+    private static func connection(_ id: Int32, file: Int32) -> NetworkConnection? {
+        guard let info = socketInfo(id, file: file) else { return nil }
+        if info.psi.soi_kind == SOCKINFO_TCP {
+            guard info.psi.soi_proto.pri_tcp.tcpsi_state != TSI_S_LISTEN else { return nil }
+            return connection(info.psi.soi_proto.pri_tcp.tcpsi_ini, transport: .tcp)
+        }
+        if info.psi.soi_kind == SOCKINFO_IN {
+            return connection(info.psi.soi_proto.pri_in, transport: .udp)
+        }
+        return nil
+    }
+
+    private static func socketInfo(_ id: Int32, file: Int32) -> socket_fdinfo? {
+        var info = socket_fdinfo()
+        let size = Int32(MemoryLayout<socket_fdinfo>.size)
+        guard proc_pidfdinfo(id, file, PROC_PIDFDSOCKETINFO, &info, size) == size else { return nil }
+        return info
+    }
+
+    /// A connection from internet socket info, or nil when there is no remote address.
+    private static func connection(_ ini: in_sockinfo, transport: ConnectionTransport) -> NetworkConnection? {
+        guard let address = numericAddress(ini) else { return nil }
+        return NetworkConnection(
+            remoteAddress: address, remotePort: port(ini.insi_fport), localPort: port(ini.insi_lport),
+            transport: transport)
+    }
+
+    /// The foreign address as numbers. Nil when it is missing or zero. Never a host name.
+    private static func numericAddress(_ ini: in_sockinfo) -> String? {
+        if ini.insi_vflag & UInt8(INI_IPV6) != 0 {
+            var addr = ini.insi_faddr.ina_6
+            guard !isZero(addr) else { return nil }
+            return withUnsafePointer(to: &addr) { formatted(AF_INET6, $0, size: INET6_ADDRSTRLEN) }
+        }
+        if ini.insi_vflag & UInt8(INI_IPV4) != 0 {
+            var addr = ini.insi_faddr.ina_46.i46a_addr4
+            guard addr.s_addr != 0 else { return nil }
+            return withUnsafePointer(to: &addr) { formatted(AF_INET, $0, size: INET_ADDRSTRLEN) }
+        }
+        return nil
+    }
+
+    private static func formatted(_ family: Int32, _ addr: UnsafeRawPointer, size: Int32) -> String? {
+        var buffer = [CChar](repeating: 0, count: Int(size))
+        guard inet_ntop(family, addr, &buffer, socklen_t(size)) != nil else { return nil }
+        let utf8 = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        return String(bytes: utf8, encoding: .utf8)
+    }
+
+    private static func isZero(_ addr: in6_addr) -> Bool {
+        withUnsafeBytes(of: addr) { $0.allSatisfy { $0 == 0 } }
+    }
+
+    /// Ports in `in_sockinfo` are in network byte order.
+    private static func port(_ value: Int32) -> UInt16 {
+        UInt16(bigEndian: UInt16(truncatingIfNeeded: value))
     }
 }
 

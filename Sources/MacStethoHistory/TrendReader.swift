@@ -28,6 +28,8 @@ public enum TrendSeries: Sendable {
     case batteryCapacity
     /// Battery charge, in percent.
     case batteryCharge
+    /// Whole-Mac traffic rate, receive plus send, in bytes per second.
+    case networkTrafficRate
 
     fileprivate var key: (check: String, name: String) {
         switch self {
@@ -36,6 +38,7 @@ public enum TrendSeries: Sendable {
         case .swapUsed: ("memory", "swapUsedBytes")
         case .batteryCapacity: ("battery", "capacityPercent")
         case .batteryCharge: ("battery", "chargePercent")
+        case .networkTrafficRate: ("network", "receiveRate")
         }
     }
 }
@@ -57,8 +60,17 @@ public struct TrendReader: Sendable {
 
     /// The line for a reading, oldest first. A checkup that did not read it leaves a gap.
     public func series(_ series: TrendSeries, in points: [HistoryPoint]) -> [TrendPoint] {
+        let ordered = points.sorted { $0.takenAt < $1.takenAt }
+        if series == .networkTrafficRate {
+            return ordered.compactMap { point in
+                guard let receive = point.value(check: "network", name: "receiveRate"),
+                    let send = point.value(check: "network", name: "sendRate")
+                else { return nil }
+                return TrendPoint(date: point.takenAt, value: receive + send)
+            }
+        }
         let key = series.key
-        return points.sorted { $0.takenAt < $1.takenAt }.compactMap { point in
+        return ordered.compactMap { point in
             point.value(check: key.check, name: key.name).map { TrendPoint(date: point.takenAt, value: $0) }
         }
     }

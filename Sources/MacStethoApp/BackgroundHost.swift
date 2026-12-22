@@ -1,5 +1,6 @@
 import AppKit
 import BatteryCheck
+import DeveloperLeftoversCheck
 import DiskSpaceCheck
 import MacStethoCollector
 import MacStethoCore
@@ -7,6 +8,7 @@ import MacStethoHistory
 import MacStethoScreens
 import MacStethoSettings
 import MacStethoSystem
+import MacStethoTreatment
 import MemoryCheck
 import Observation
 import ProcessorCheck
@@ -27,6 +29,7 @@ final class BackgroundHost {
     @ObservationIgnored var openWindow: (() -> Void)?
 
     @ObservationIgnored private let store: EncryptedHistoryFile
+    @ObservationIgnored private let network: NetworkWiring
     @ObservationIgnored private let notifications = NotificationDelivery()
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var sleeper: Task<Void, Never>?
@@ -37,6 +40,10 @@ final class BackgroundHost {
     private init() {
         let store = EncryptedHistoryFile(folder: EncryptedHistoryFile.defaultFolder, key: KeychainKey())
         self.store = store
+        let preferences = PreferenceStore(file: PreferenceStore.defaultFile)
+        let activity = EncryptedActivityLog(folder: EncryptedActivityLog.defaultFolder, key: KeychainKey.activity)
+        let network = NetworkWiring()
+        self.network = network
         scan = ScanModel(
             settings: { SettingsLoader(file: SettingsLoader.defaultFile).load(lastWorking: $0) },
             checks: {
@@ -46,14 +53,28 @@ final class BackgroundHost {
                     MemoryCheck(reader: SystemMemoryReader(), limits: $0.memory),
                     BatteryCheck(
                         health: SystemBatteryHealthReader(), limit: SystemChargeLimitReader(), limits: $0.battery),
+                    DeveloperLeftoversCheck(
+                        caches: SystemCacheReader(), builds: SystemBuildFolderFinder(),
+                        folders: { await Self.projectFolders(saved: preferences) }),
+                    network.check(limits: $0.network),
                 ]
             },
             machine: SystemMachineReader(),
             ignored: IgnoreStore(file: IgnoreStore.defaultFile),
-            preferences: PreferenceStore(file: PreferenceStore.defaultFile),
-            history: store, inventory: SystemProcessInventory(), startupReader: SystemStartupReader(),
+            preferences: preferences,
+            history: store, inventory: network.inventory, startupReader: SystemStartupReader(),
             startupSwitcher: SystemStartupSwitcher(), energy: SystemEnergyRankingReader(),
-            sleep: SystemSleepHoldingReader(), bluetooth: SystemBluetoothBatteryReader())
+            sleep: SystemSleepHoldingReader(), bluetooth: SystemBluetoothBatteryReader(),
+            interfaces: network.interfaces, apps: network.apps, connections: network.connections,
+            ledger: network.ledger, ledgerFile: network.file,
+            treater: Treater(remover: SystemRemover(), log: activity, now: { Date() }), activity: activity)
+    }
+
+    /// The project folders as saved when the check runs, or the guess when nothing readable is saved, turned
+    /// into places strictly inside the home folder. Read at check time, so a change in Settings is followed.
+    private nonisolated static func projectFolders(saved: PreferenceStore) async -> [URL] {
+        let names = (try? await saved.load())?.projectFoldersInUse ?? Preferences.guessedProjectFolders
+        return ProjectFolderNames.resolve(names, home: FileManager.default.homeDirectoryForCurrentUser)
     }
 
     /// Reads the settings and what the user chose, builds the collector and starts its timer.
@@ -69,6 +90,7 @@ final class BackgroundHost {
         if !model.windowOpen { scan.releaseWindowCaches() }
         notifications.onOpen { [weak self] id in Task { @MainActor in self?.open(problem: id) } }
         observeSleepAndWake()
+        observeQuit()
         runLoop()
     }
 
@@ -88,7 +110,8 @@ final class BackgroundHost {
                 notifications: notifications, latest: latest, moodFollows: { scan.moodFollowsMac }),
             ownCost: SystemOwnCost(), judge: judge, settings: settings, muted: { rules.muted() },
             enabled: { rules.enabled() }, startup: SystemStartupReader(),
-            seen: StartupSeenStore(file: StartupSeenStore.defaultFile), sleep: SystemSleepHoldingReader())
+            seen: StartupSeenStore(file: StartupSeenStore.defaultFile), sleep: SystemSleepHoldingReader(),
+            network: network.collectorParts(limits: settings.network))
         return BackgroundModel(
             scan: scan, collector: collector, rules: rules, login: AppLogin(),
             permissions: AppPermission(notifications: notifications))
@@ -132,6 +155,14 @@ final class BackgroundHost {
         observe(center, NSWorkspace.screensDidSleepNotification) { await $0.fallAsleep(saving: false) }
         observe(center, NSWorkspace.didWakeNotification) { $0.wakeUp() }
         observe(center, NSWorkspace.screensDidWakeNotification) { $0.wakeUp() }
+    }
+
+    /// Saves today's network ledger as the app quits, so a quit loses nothing. The write is quick and done in place.
+    private func observeQuit() {
+        let network = network
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { _ in network.saveNow() }
     }
 
     private func observe(

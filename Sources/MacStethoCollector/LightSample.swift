@@ -24,13 +24,22 @@ public struct LightSample: Equatable, Sendable {
     public let onBattery: Bool?
     /// Capacity compared with when new, in percent, if it was read.
     public let capacityPercent: Double?
+    /// Whole-Mac bytes received, as a counter. Nil when unread.
+    public let networkReceivedBytes: UInt64?
+    /// Whole-Mac bytes sent, as a counter. Nil when unread.
+    public let networkSentBytes: UInt64?
+    /// Live receive rate, in bytes per second. Nil on the first sample after launch or wake, or when unread.
+    public let networkReceiveRate: Double?
+    /// Live send rate, in bytes per second. Nil on the first sample after launch or wake, or when unread.
+    public let networkSendRate: Double?
 
     /// A reading. Anything not given is "could not read".
     public init(
         takenAt: Date, wholeMacPercent: Double? = nil, memoryUsedBytes: Int64? = nil, memoryTotalBytes: Int64? = nil,
         swapUsedBytes: Int64? = nil, pressureLevel: Int? = nil, diskFreeBytes: Int64? = nil,
         diskTotalBytes: Int64? = nil, batteryPercent: Double? = nil, onBattery: Bool? = nil,
-        capacityPercent: Double? = nil
+        capacityPercent: Double? = nil, networkReceivedBytes: UInt64? = nil, networkSentBytes: UInt64? = nil,
+        networkReceiveRate: Double? = nil, networkSendRate: Double? = nil
     ) {
         self.takenAt = takenAt
         self.wholeMacPercent = wholeMacPercent
@@ -43,6 +52,10 @@ public struct LightSample: Equatable, Sendable {
         self.batteryPercent = batteryPercent
         self.onBattery = onBattery
         self.capacityPercent = capacityPercent
+        self.networkReceivedBytes = networkReceivedBytes
+        self.networkSentBytes = networkSentBytes
+        self.networkReceiveRate = networkReceiveRate
+        self.networkSendRate = networkSendRate
     }
 
     /// The same reading, stamped with the collector's own clock, so one timeline serves the whole loop.
@@ -51,7 +64,19 @@ public struct LightSample: Equatable, Sendable {
             takenAt: date, wholeMacPercent: wholeMacPercent, memoryUsedBytes: memoryUsedBytes,
             memoryTotalBytes: memoryTotalBytes, swapUsedBytes: swapUsedBytes, pressureLevel: pressureLevel,
             diskFreeBytes: diskFreeBytes, diskTotalBytes: diskTotalBytes, batteryPercent: batteryPercent,
-            onBattery: onBattery, capacityPercent: capacityPercent)
+            onBattery: onBattery, capacityPercent: capacityPercent, networkReceivedBytes: networkReceivedBytes,
+            networkSentBytes: networkSentBytes, networkReceiveRate: networkReceiveRate,
+            networkSendRate: networkSendRate)
+    }
+
+    /// The same counters, with the live rates filled in from the previous sample.
+    public func withNetworkRates(receive: Double?, send: Double?) -> LightSample {
+        LightSample(
+            takenAt: takenAt, wholeMacPercent: wholeMacPercent, memoryUsedBytes: memoryUsedBytes,
+            memoryTotalBytes: memoryTotalBytes, swapUsedBytes: swapUsedBytes, pressureLevel: pressureLevel,
+            diskFreeBytes: diskFreeBytes, diskTotalBytes: diskTotalBytes, batteryPercent: batteryPercent,
+            onBattery: onBattery, capacityPercent: capacityPercent, networkReceivedBytes: networkReceivedBytes,
+            networkSentBytes: networkSentBytes, networkReceiveRate: receive, networkSendRate: send)
     }
 }
 

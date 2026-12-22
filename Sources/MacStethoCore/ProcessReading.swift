@@ -1,7 +1,7 @@
 import Foundation
 
 /// The app a process belongs to, as far as it can be told.
-public enum OwnerApp: Equatable, Sendable {
+public enum OwnerApp: Equatable, Sendable, Codable {
     /// A helper inside an app bundle, and whether that app is open.
     case app(name: String, isRunning: Bool)
     /// Not part of any app.

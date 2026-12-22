@@ -48,7 +48,7 @@ private struct RootView: View {
     var body: some View {
         // Each minute, so "Checked 2 minutes ago" stays true.
         TimelineView(.periodic(from: .now, by: 60)) { _ in
-            WindowView(content: host.scan.content(), send: send)
+            WindowView(content: host.scan.content(), send: send, chooseFolder: chooseProjectFolder)
         }
         .preferredColorScheme(.dark)
         .task { await host.scan.open() }

@@ -70,6 +70,16 @@ public struct TrendGraph: Equatable, Sendable {
         return build(plan, points: today, limits: limits)
     }
 
+    /// The chart for whole-Mac traffic rate over the saved checkups.
+    static func network(points: [HistoryPoint], limits: HistoryLimits, timeZone: TimeZone = .current) -> TrendGraph {
+        let reader = TrendReader(limits: limits)
+        let line = reader.series(.networkTrafficRate, in: points)
+        let plan = Plan(
+            title: "Traffic, from saved checkups", series: .networkTrafficRate,
+            axis: .rate(highest: line.map(\.value).max()), timeZone: timeZone)
+        return build(plan, points: points, limits: limits)
+    }
+
     /// The chart for memory used over the saved checkups.
     static func memory(points: [HistoryPoint], limits: HistoryLimits, timeZone: TimeZone = .current) -> TrendGraph {
         let reader = TrendReader(limits: limits)
@@ -137,6 +147,16 @@ public struct TrendGraph: Equatable, Sendable {
                 index == 4 ? "0" : "\(top - index * top / 4) GB"
             }
             return Axis(labels: labels, top: Double(top) * gibibyte)
+        }
+
+        /// Traffic rate in MB/s, up to the next whole MB/s above the highest reading, and at least 1.
+        static func rate(highest: Double?) -> Axis {
+            let megabyte = 1_000_000.0
+            let top = max(1, Int(((highest ?? 0) / megabyte).rounded(.up)))
+            let labels = (0...4).map { index in
+                index == 4 ? "0" : "\(top - index * top / 4) MB/s"
+            }
+            return Axis(labels: labels, top: Double(top) * megabyte)
         }
     }
 }

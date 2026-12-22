@@ -97,6 +97,8 @@ public enum HealthReport {
             case .percent(let value): Format.percent(value)
             case .count(let value): "\(value)"
             case .memoryGigabytes(let bytes, let rule): Format.memoryGigabytes(bytes, rule)
+            case .decimalGigabytes(let bytes): Format.decimalGigabytes(bytes)
+            case .megabytesPerSecond(let rate): Format.megabytesPerSecond(rate)
             }
         }
         .joined(separator: " ")

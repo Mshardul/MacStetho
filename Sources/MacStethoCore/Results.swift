@@ -117,6 +117,8 @@ public struct CheckResult: Codable, Equatable, Sendable {
     /// The list the check's page is built from. Never written out or read back with the result. The history
     /// copies a few busy lines into its own private, encrypted store.
     public private(set) var details: ResourceDetails?
+    /// What a cleanup could remove. Never written out or read back, so no path is ever saved.
+    public private(set) var cleanup: [CleanupItem] = []
 
     private enum CodingKeys: String, CodingKey {
         case checkID, area, outcome, readings
@@ -125,7 +127,7 @@ public struct CheckResult: Codable, Equatable, Sendable {
     /// The result of one check.
     public init(
         checkID: String, area: Area, outcome: CheckOutcome, readings: [Metric] = [], report: [ReportLine] = [],
-        details: ResourceDetails? = nil
+        details: ResourceDetails? = nil, cleanup: [CleanupItem] = []
     ) {
         self.checkID = checkID
         self.area = area
@@ -133,6 +135,7 @@ public struct CheckResult: Codable, Equatable, Sendable {
         self.readings = readings
         self.report = report
         self.details = details
+        self.cleanup = cleanup
     }
 }
 

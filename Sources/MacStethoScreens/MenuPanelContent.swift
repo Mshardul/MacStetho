@@ -97,6 +97,8 @@ struct PanelFacts {
     var sleepHold = false
     var batteryWorn = false
     var batteryFailed = false
+    var leftoverNetwork = false
+    var networkFailed = false
 }
 
 extension MenuPanelContent {
@@ -131,7 +133,20 @@ extension MenuPanelContent {
         } else {
             processor = Row(name: "Processor", value: unread(light), state: light == nil ? .none : .unknown)
         }
-        return [processor, memory(light), disk(light, facts.diskLimits), battery(light, facts), notBuilt("Network")]
+        return [processor, memory(light), disk(light, facts.diskLimits), battery(light, facts), network(light, facts)]
+    }
+
+    private static func network(_ light: LightSample?, _ facts: PanelFacts) -> Row {
+        let failedRow = Row(name: "Network", value: "Could not check", state: .unknown)
+        guard let light else {
+            return facts.networkFailed ? failedRow : Row(name: "Network", value: "Not read yet", state: .none)
+        }
+        if light.networkReceivedBytes == nil, light.networkReceiveRate == nil { return failedRow }
+        guard let rate = light.networkReceiveRate else {
+            return facts.networkFailed ? failedRow : Row(name: "Network", value: "Not read yet", state: .none)
+        }
+        return Row(
+            name: "Network", value: NetworkWords.downRate(rate), state: facts.leftoverNetwork ? .warn : .fine)
     }
 
     private static func unread(_ light: LightSample?) -> String {

@@ -42,6 +42,10 @@ extension BatteryLimits: CheckedLimits {
     static var standard: Self { .default }
 }
 
+extension NetworkLimits: CheckedLimits {
+    static var standard: Self { .default }
+}
+
 extension HistoryLimits: CheckedLimits {
     static var standard: Self { .default }
 }
@@ -198,6 +202,31 @@ struct BatteryFields: LimitFields {
             energySpacingMilliseconds: reader.read(
                 energySpacingMilliseconds, standard.energySpacingMilliseconds
             ) { (1000...2000).contains($0) })
+        return finish(limits, reader, lastWorking: lastWorking)
+    }
+}
+
+/// The network block as written in the file.
+struct NetworkFields: LimitFields {
+    let leftoverFloorMegabytes: Entry<Int>?
+    let rateSamples: Entry<Int>?
+    let rateSpacingMilliseconds: Entry<Int>?
+    let nettopTimeoutSeconds: Entry<Int>?
+
+    func resolve(lastWorking: NetworkLimits) -> (limits: NetworkLimits, hadWrongField: Bool) {
+        let standard = NetworkLimits.default
+        var reader = FieldReader()
+        let limits = NetworkLimits(
+            leftoverFloorMegabytes: reader.read(leftoverFloorMegabytes, standard.leftoverFloorMegabytes) {
+                (1...10_000).contains($0)
+            },
+            rateSamples: reader.read(rateSamples, standard.rateSamples) { (2...5).contains($0) },
+            rateSpacingMilliseconds: reader.read(rateSpacingMilliseconds, standard.rateSpacingMilliseconds) {
+                (1000...2000).contains($0)
+            },
+            nettopTimeoutSeconds: reader.read(nettopTimeoutSeconds, standard.nettopTimeoutSeconds) {
+                (3...20).contains($0)
+            })
         return finish(limits, reader, lastWorking: lastWorking)
     }
 }

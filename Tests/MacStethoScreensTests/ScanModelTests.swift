@@ -155,6 +155,10 @@ private let problems: [(SettingsProblem, String)] = [
         "A battery limit in your settings file does not make sense. I used a working one instead."
     ),
     (
+        .invalidNetworkLimits,
+        "A network limit in your settings file does not make sense. I used a working one instead."
+    ),
+    (
         .invalidHistoryLimits,
         "A history limit in your settings file does not make sense. I used a working one instead."
     ),

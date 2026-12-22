@@ -9,8 +9,11 @@ extension ScanModel {
         case .home:
             lastRun.map {
                 .home(
-                    $0.home(ignored, sleepFindings: background?.collected.sleepFindings ?? [])
-                        .faced(following: choices.current.moodFollowsMac))
+                    $0.home(
+                        ignored, sleepFindings: background?.collected.sleepFindings ?? [],
+                        leftoverFindings: background?.collected.leftoverFindings ?? []
+                    )
+                    .faced(following: choices.current.moodFollowsMac))
             } ?? .welcome
         }
     }

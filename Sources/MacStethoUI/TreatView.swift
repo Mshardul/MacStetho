@@ -1,76 +1,38 @@
 import MacStethoScreens
 import SwiftUI
 
-/// The findings that are not ignored, and the chosen one's explanation.
+/// The Prescription page: the findings to pick from, or what a treatment is doing or did.
 struct TreatView: View {
     let treat: TreatContent
     let send: (Command) -> Void
 
     var body: some View {
-        Group {
-            if let empty = treat.empty, let words = treat.emptyWords {
+        page
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .overlay(alignment: .bottomLeading) {
+                if let message = treat.message { NoticeView(lines: [message]) }
+            }
+    }
+
+    @ViewBuilder private var page: some View {
+        switch treat.step {
+        case .treating(let progress):
+            TreatingView(progress: progress, send: send)
+        case .done(let result):
+            TreatDoneView(result: result, send: send)
+        case .refused:
+            if let words = treat.refusedWords {
+                TreatRefusedView(words: words, canStartNewList: treat.canStartNewList, send: send)
+            }
+        case .picking, .confirming:
+            if let after = treat.afterTreatment {
+                TreatAfterView(after: after, send: send)
+            } else if let empty = treat.empty, let words = treat.emptyWords {
                 TreatEmptyView(empty: empty, words: words, send: send)
             } else {
-                HStack(alignment: .top, spacing: Theme.Space.xlarge) {
-                    Scrolling { list }.frame(maxWidth: .infinity)
-                    side.frame(width: 340)
-                }
+                TreatPickingView(treat: treat, send: send)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .overlay(alignment: .bottomLeading) {
-            if let message = treat.message { NoticeView(lines: [message]) }
-        }
-    }
-
-    private var list: some View {
-        VStack(spacing: Theme.Space.small) {
-            ForEach(treat.items) { item in row(item) }
-        }
-    }
-
-    private func row(_ item: TreatItem) -> some View {
-        let isOn = item.id == treat.selected
-        return Button {
-            send(.choose(item.id))
-        } label: {
-            VStack(alignment: .leading, spacing: Theme.Space.xsmall) {
-                Text(item.title).type(.body, 14, 600).foregroundStyle(Theme.Palette.textBright)
-                Text(item.summary).type(.body, 13).foregroundStyle(Theme.Palette.textMute)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .card()
-            .overlay {
-                if isOn { RoundedRectangle(cornerRadius: Theme.Radius.large).strokeBorder(Theme.Palette.text) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    @ViewBuilder private var side: some View {
-        if let item = treat.items.first(where: { $0.id == treat.selected }) {
-            detail(item)
-        } else {
-            DoctorSays(mood: treat.mood, speech: treat.speech)
-        }
-    }
-
-    private func detail(_ item: TreatItem) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.medium) {
-            Text(item.title).type(.display, 17, 700).foregroundStyle(Theme.Palette.textBright)
-            Text(item.explanation).type(.body, 14).foregroundStyle(Theme.Palette.textMute)
-            if !item.summary.isEmpty {
-                Text(item.summary).type(.body, 14, 600).foregroundStyle(Theme.Palette.text)
-            }
-            Button("Ignore this") { send(.ignore(item.id)) }
-                .buttonStyle(StethoButtonStyle(isFilled: false))
-                .disabled(!treat.canIgnore)
-                .opacity(treat.canIgnore ? 1 : 0.4)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 }
 

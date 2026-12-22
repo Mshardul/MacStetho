@@ -42,95 +42,6 @@ public enum SettingsTab: String, CaseIterable, Sendable {
     case privacy = "Privacy and updates"
 }
 
-/// What the user asked for.
-public enum Command: Equatable, Sendable {
-    case select(Page)
-    case start, stop, showCheckList, hideCheckList, allowAccess
-    case choose(String)
-    /// Shows the panel for a process on the Processor or Memory page. `nil` closes it, but the window never
-    /// sends it: picking the same row again keeps the panel, and leaving the page or a new checkup closes it.
-    case pick(String?)
-    case ignore(String)
-    case stopIgnoring(String)
-    case retryList, startNewList, showListFile, seeIgnored
-    case recordTab(RecordTab)
-    case settingsTab(SettingsTab)
-    case setMoodFollows(Bool)
-    /// Turns saving each checkup to the history on or off. What is already saved stays.
-    case setKeepHistory(Bool)
-    /// Asks "Clear history?" first. Nothing is deleted until `clearHistory`.
-    case askToClearHistory, cancelClearHistory
-    /// Deletes every saved checkup and set-aside history file.
-    case clearHistory
-    case copyReport, saveReport
-    /// A switch of the first-run dialog, before Continue is pressed.
-    case setOnboardingChoice(OnboardingSwitch, Bool)
-    /// Applies the first-run switches, or applies none of them.
-    case finishOnboarding, skipOnboarding
-    /// Turns checking in the background on or off.
-    case setMonitoring(Bool)
-    /// Turns starting at login on or off.
-    case setOpenAtLogin(Bool)
-    /// Makes the menu bar icon grey, or coloured again.
-    case setGreyIcon(Bool)
-    /// Turns one kind of alert on or off.
-    case setAlertType(Problem.Kind, Bool)
-    /// Mutes one problem until tomorrow, takes that back right after, or ends it later in Settings.
-    case muteToday(String)
-    case undoMute(String)
-    case unmute(String)
-    /// The answers to the questions asked as the window closes and at the first serious problem.
-    case answerLoginAtClose(Bool)
-    case dismissCloseNotice
-    case answerAlertsAsk(Bool)
-    /// Opens the page of the problem a notification was about.
-    case openProblem(String)
-    /// What needs the Mac itself, so the app does it: open a pane of System Settings, or quit.
-    case openLoginSettings, openNotificationSettings, quitApp
-    /// Reads the process list again. The Processes page also reads when it is opened.
-    case readProcesses
-    /// Reads the startup list again. The Startup page also reads when it is opened.
-    case readStartup
-    /// Reads the Battery page's live lists again.
-    case readBattery
-    /// Picks an energy row, or closes the panel with `nil`.
-    case batteryPick(String?)
-    /// Which battery graph is shown.
-    case batteryGraph(BatteryGraph)
-    /// Shows the panel for a startup item by its label, or closes it with `nil`.
-    case startupPick(String?)
-    /// Flips a startup item. Switching off from the list asks first, unless its panel was already shown.
-    case startupFlip(id: String, isOn: Bool)
-    /// Answers the question about switching off: yes, or keep it on.
-    case confirmSwitchOff, cancelSwitchOff
-    /// The list shown on the Processes page. The pick stays.
-    case processesView(ProcessesView)
-    /// What was typed in the Processes search box.
-    case processesSearch(String)
-    /// What the Processes lists are sorted by.
-    case processesSort(ProcessesSort)
-    /// Shows the panel for a process by its key, or closes it with `nil`.
-    case processesPick(String?)
-    /// Opens or closes a group of the By app list.
-    case toggleProcessGroup(String)
-    /// Opens Processes, in the All list, on one process by name and start time.
-    case showInProcesses(name: String, startedAt: Date?)
-    /// Opens Processes on its Ports list.
-    case showPorts
-
-    /// Whether the background model, not the window's model, handles this command.
-    var isBackground: Bool {
-        switch self {
-        case .setOnboardingChoice, .finishOnboarding, .skipOnboarding, .setMonitoring, .setOpenAtLogin,
-            .setAlertType, .muteToday, .undoMute, .unmute, .answerLoginAtClose, .dismissCloseNotice,
-            .answerAlertsAsk, .openProblem, .setGreyIcon:
-            true
-        default:
-            false
-        }
-    }
-}
-
 /// Where the user is in the app.
 struct Navigation {
     var page = Page.scan
@@ -221,10 +132,14 @@ public struct ScreenContent: Equatable, Sendable {
     public let startup: StartupPageContent
     /// What the Battery page shows.
     public let battery: BatteryPageContent
+    /// What the Network page shows.
+    public let network: NetworkPageContent
     /// What the Record page's History tab shows.
     public let history: HistoryContent
     /// What Settings and the one-time dialogs show about checking in the background.
     public let background: BackgroundContent
+    /// What Settings > Folders shows about the project folders.
+    public let projectFolders: ProjectFoldersContent
 
     /// The window's content from its parts.
     public init(
@@ -235,12 +150,14 @@ public struct ScreenContent: Equatable, Sendable {
         processor: ResourcePageContent = .notChecked(.processor),
         memory: ResourcePageContent = .notChecked(.memory), processes: ProcessesPageContent = .notRead,
         startup: StartupPageContent = .notRead, battery: BatteryPageContent = .empty,
-        history: HistoryContent = .nothingSaved,
-        background: BackgroundContent = .off
+        network: NetworkPageContent = .empty, history: HistoryContent = .nothingSaved,
+        background: BackgroundContent = .off, projectFolders: ProjectFoldersContent = ProjectFoldersContent()
     ) {
+        self.projectFolders = projectFolders
         self.processes = processes
         self.startup = startup
         self.battery = battery
+        self.network = network
         self.background = background
         self.history = history
         self.processor = processor
@@ -263,12 +180,13 @@ public struct ScreenContent: Equatable, Sendable {
     public var title: String {
         switch page {
         case .scan: scanTitle
-        case .treat: "Prescription"
+        case .treat: treat.title
         case .processor: processor.title
         case .memory: memory.title
         case .processes: processes.title
         case .startup: startup.title
         case .battery: battery.title
+        case .network: network.title
         case .record: recordTab == .report ? "Health report to share" : "Medical record"
         default: page.name
         }

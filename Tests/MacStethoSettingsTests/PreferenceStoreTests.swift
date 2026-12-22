@@ -50,6 +50,18 @@ private func withFile(_ body: (URL) async throws -> Void) async throws {
     }
 }
 
+@Test func aFileSavedBeforeProjectFoldersLoadsWithTheGuessList() async throws {
+    try await withFile { file in
+        try Data(#"{"version":1,"moodFollowsMac":true,"keepHistory":true}"#.utf8).write(to: file)
+        let store = PreferenceStore(file: file)
+        #expect(try await store.load().projectFolders == nil)
+        try await store.save(Preferences(projectFolders: ["Developer", "Documents/GitHub"]))
+        #expect(try await PreferenceStore(file: file).load().projectFolders == ["Developer", "Documents/GitHub"])
+        try await store.save(Preferences(projectFolders: nil))
+        #expect(try await PreferenceStore(file: file).load().projectFolders == nil)
+    }
+}
+
 @Test(arguments: ["not json", #"{"version":2,"moodFollowsMac":false}"#])
 func aPreferencesFileThatCannotBeReadIsLeftAlone(text: String) async throws {
     try await withFile { file in

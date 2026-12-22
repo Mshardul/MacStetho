@@ -212,7 +212,7 @@ private func run(_ setup: Setup, minutes: Int, context: CollectorContext = Colle
     let fine = await panel()
     #expect(fine.title == "All is well" && fine.note?.headline == "Nothing needs treating" && !fine.showsDot)
     #expect(fine.rows.map(\.name) == ["Processor", "Memory", "Disk", "Battery", "Network"])
-    #expect(fine.rows.last?.value == "Not built yet" && fine.rows.last?.state == MenuPanelContent.RowState.none)
+    #expect(fine.rows.last?.value == "Could not check" && fine.rows.last?.state == MenuPanelContent.RowState.unknown)
     #expect(await panel(window: false).note?.headline == "Checking from the menu bar")
     #expect(await panel(CollectorContext(lowPowerMode: true)).note?.headline == "Checking less often")
     fakes.loginState = .off

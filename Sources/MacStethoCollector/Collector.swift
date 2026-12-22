@@ -29,42 +29,6 @@ public struct AlertMessage: Equatable, Sendable {
     }
 }
 
-/// What the collector knows after a tick.
-public struct CollectorState: Equatable, Sendable {
-    /// The last light sample, if any was taken.
-    public var lastLight: LightSample?
-    /// The problems that have lasted long enough.
-    public var problems: [Problem] = []
-    /// Whether this tick delivered a new-startup alert.
-    public var newStartupAlerted = false
-    /// Sleep-hold findings that have lasted long enough. Not alerts.
-    public var sleepFindings: [Finding] = []
-    /// How long to wait before the next tick. Nil while the Mac sleeps.
-    public var nextInterval: Duration?
-    /// Whether the app slowed itself down to stay within its budget.
-    public var slowedByGovernor = false
-    /// Memory the app holds.
-    public var ownMemoryBytes: Int64?
-    /// The app's average processor use over the last hour, in percent of one core.
-    public var ownProcessorPercentLastHour: Double?
-
-    /// A state. Nothing is known until the collector has ticked.
-    public init(
-        lastLight: LightSample? = nil, problems: [Problem] = [], nextInterval: Duration? = nil,
-        slowedByGovernor: Bool = false, ownMemoryBytes: Int64? = nil, ownProcessorPercentLastHour: Double? = nil,
-        newStartupAlerted: Bool = false, sleepFindings: [Finding] = []
-    ) {
-        self.lastLight = lastLight
-        self.problems = problems
-        self.nextInterval = nextInterval
-        self.slowedByGovernor = slowedByGovernor
-        self.ownMemoryBytes = ownMemoryBytes
-        self.ownProcessorPercentLastHour = ownProcessorPercentLastHour
-        self.newStartupAlerted = newStartupAlerted
-        self.sleepFindings = sleepFindings
-    }
-}
-
 /// Takes light readings in the background, reads the process list only when it has a reason, judges what it
 /// sees, saves points to the history and tells the user about serious problems that last.
 ///
@@ -83,6 +47,7 @@ public actor Collector {
     private let startup: any StartupReading
     private let seen: any StartupSeenStoring
     private let sleep: any SleepHoldingReading
+    private var network: NetworkCollector
     private var sleepJudge = SleepHoldJudge()
     private var judge: ProblemJudge
     private var ledger = AlertLedger()
@@ -102,7 +67,7 @@ public actor Collector {
         deliverer: any AlertDelivering, ownCost: any OwnCostReader, judge: ProblemJudge, settings: AppSettings,
         muted: @escaping @Sendable () -> [String: Date], enabled: @escaping @Sendable () -> Set<Problem.Kind>,
         startup: any StartupReading = NoStartupList(), seen: any StartupSeenStoring = InMemoryStartupSeenStore(),
-        sleep: any SleepHoldingReading = NoSleepHolding()
+        sleep: any SleepHoldingReading = NoSleepHolding(), network: NetworkCollectorParts? = nil
     ) {
         self.sampler = sampler
         self.processes = processes
@@ -116,6 +81,18 @@ public actor Collector {
         self.startup = startup
         self.seen = seen
         self.sleep = sleep
+        let interval = Duration.seconds(settings.background.processReadMinutes * 60)
+        self.network = NetworkCollector(parts: network ?? .none(processReadInterval: interval))
+    }
+
+    /// Records that the Mac went to sleep or the display turned off. Sleep does not mark the day incomplete.
+    public func noteAsleep(at now: Date) {
+        network.notePause(at: now)
+    }
+
+    /// Records that the Mac woke. The next light sample has counters and no rate.
+    public func noteAwake(at now: Date) {
+        network.noteWake(at: now)
     }
 
     /// Uses new settings from the next tick.
@@ -126,21 +103,45 @@ public actor Collector {
     /// One step: sample, maybe read processes, judge, alert, maybe save a point. Nothing happens while asleep.
     public func tick(at now: Date, context: CollectorContext) async -> CollectorState {
         guard !context.asleep else {
+            network.notePause(at: now)
             state.nextInterval = nil
             return state
         }
+        network.noteWake(at: now)
+        network.noteSilentGap(until: now, longerThan: silentGapLimit(settings: settings, lastWait: state.nextInterval))
+        network.noteRecording(context.recording, at: now)
         governor.note(ownCost.read(), at: now)
         let governed = governor.isOverBudget
-        let light = await sampler.sample().at(now)
+        let light = await sampledLight(at: now)
         guard context.recording else {
             return await idleTick(light, context: context, governed: governed, now: now)
         }
+        return await recordingTick(light, context: context, governed: governed, now: now)
+    }
+
+    /// Light sample with live rates, and the whole-Mac ledger updated from the counters.
+    private func sampledLight(at now: Date) async -> LightSample {
+        let light = network.withRates(await sampler.sample().at(now))
+        network.noteInterface(light)
+        network.previous = light
+        return light
+    }
+
+    /// Judging, `nettop` on the process-read cadence, history and alerts.
+    private func recordingTick(
+        _ light: LightSample, context: CollectorContext, governed: Bool, now: Date
+    ) async -> CollectorState {
         judge.note(light)
         let pointDue =
             lastPoint.map { now.timeIntervalSince($0) >= Double(settings.background.historyMinutes * 60) } ?? true
         let read = (governed ? false : shouldRead(light, context: context, now: now)) || (pointDue && !governed)
         let samples = read ? await readProcesses(at: now) : nil
         if let samples { judge.note(samples) }
+        if read {
+            var work = network
+            await work.readApps(at: now, light: light)
+            network = work
+        }
         let sleepFindings = await noteSleep(at: now, context: context, governed: governed, sampled: read)
         if pointDue { addPoint(light, samples, at: now) }
         if buffer.count >= Self.largestBuffer || flushIsDue(now) { await flushHistory(at: now) }
@@ -149,6 +150,7 @@ public actor Collector {
         await alert(at: now)
         _ = finish(light, context: context, governed: governed, now: now)
         state.sleepFindings = sleepFindings
+        state.leftoverFindings = network.leftoverFindings
         return state
     }
 
@@ -160,7 +162,7 @@ public actor Collector {
             lastLight: light,
             nextInterval: Cadence.interval(for: context, tracking: false, limits: settings.background),
             ownMemoryBytes: governor.residentBytes, ownProcessorPercentLastHour: governor.lastHourPercent,
-            sleepFindings: findings)
+            sleepFindings: findings, leftoverFindings: network.leftoverFindings)
         return state
     }
 
@@ -175,8 +177,75 @@ public actor Collector {
         return sleepJudge.note(holders, at: now, minutes: settings.battery.sleepHoldMinutes)
     }
 
+    /// Writes the buffered points in one rewrite. A store that is not available keeps them for the next try.
+    public func flushHistory(at now: Date) async {
+        lastFlush = now
+        network.saveLedger()
+        guard !buffer.isEmpty else { return }
+        if (try? await store.append(buffer, limits: settings.history)) != nil { buffer = [] }
+    }
+
+    private func shouldRead(_ light: LightSample, context: CollectorContext, now: Date) -> Bool {
+        guard let last = lastRead else { return true }
+        let since = now.timeIntervalSince(last)
+        let background = settings.background
+        if since >= Double(background.processReadMinutes * 60) { return true }
+        let busy = (light.wholeMacPercent ?? 0) >= settings.processor.highPercent
+        if busy && since >= Double(background.normalSeconds) { return true }
+        return context.windowOnProcessPage && since >= Double(background.normalSeconds)
+    }
+
+    private func readProcesses(at now: Date) async -> ProcessSamples? {
+        lastRead = now
+        let limits = settings.processor
+        guard
+            let found = try? await processes.sample(
+                count: limits.samples, spacing: .milliseconds(limits.spacingMilliseconds))
+        else { return nil }
+        return ProcessSamples(samples: found.samples, coreCount: found.coreCount, takenAt: now)
+    }
+
+    private func addPoint(_ light: LightSample, _ samples: ProcessSamples?, at now: Date) {
+        lastPoint = now
+        guard
+            let point = BackgroundPoint.make(
+                light: light, processes: samples, takenAt: now, processesPerPoint: settings.history.processesPerPoint,
+                networkToday: network.wholeMacToday)
+        else { return }
+        buffer.append(point)
+    }
+
+    private func flushIsDue(_ now: Date) -> Bool {
+        guard let last = lastFlush else {
+            lastFlush = now
+            return false
+        }
+        return now.timeIntervalSince(last) >= Self.flushEvery
+    }
+
+    private func alert(at now: Date) async {
+        let due = ledger.toDeliver(
+            problems: judge.problems(at: now), now: now, mutedUntil: muted(), enabled: enabled())
+        for problem in due { await deliverer.deliver(problem) }
+    }
+
+    private func finish(
+        _ light: LightSample, context: CollectorContext, governed: Bool, now: Date
+    ) -> CollectorState {
+        let background = settings.background
+        var next = Cadence.interval(for: context, tracking: judge.tracksSomething, limits: background)
+        if governed { next = .seconds(background.slowSeconds) }
+        state = CollectorState(
+            lastLight: light, problems: judge.problems(at: now), nextInterval: next, slowedByGovernor: governed,
+            ownMemoryBytes: governor.residentBytes, ownProcessorPercentLastHour: governor.lastHourPercent,
+            newStartupAlerted: newStartupAlerted)
+        return state
+    }
+}
+
+extension Collector {
     /// Reads the startup list on its own beat, records items seen switched on, and alerts for new ones.
-    private func checkStartup(at now: Date) async {
+    fileprivate func checkStartup(at now: Date) async {
         let gap = Double(settings.background.startupReadMinutes * 60)
         if let last = lastStartupRead, now.timeIntervalSince(last) < gap { return }
         lastStartupRead = now
@@ -220,68 +289,5 @@ public actor Collector {
                     ownerName: owner, startupSource: item.source))
             newStartupAlerted = true
         }
-    }
-
-    /// Writes the buffered points in one rewrite. A store that is not available keeps them for the next try.
-    public func flushHistory(at now: Date) async {
-        lastFlush = now
-        guard !buffer.isEmpty else { return }
-        if (try? await store.append(buffer, limits: settings.history)) != nil { buffer = [] }
-    }
-
-    private func shouldRead(_ light: LightSample, context: CollectorContext, now: Date) -> Bool {
-        guard let last = lastRead else { return true }
-        let since = now.timeIntervalSince(last)
-        let background = settings.background
-        if since >= Double(background.processReadMinutes * 60) { return true }
-        let busy = (light.wholeMacPercent ?? 0) >= settings.processor.highPercent
-        if busy && since >= Double(background.normalSeconds) { return true }
-        return context.windowOnProcessPage && since >= Double(background.normalSeconds)
-    }
-
-    private func readProcesses(at now: Date) async -> ProcessSamples? {
-        lastRead = now
-        let limits = settings.processor
-        guard
-            let found = try? await processes.sample(
-                count: limits.samples, spacing: .milliseconds(limits.spacingMilliseconds))
-        else { return nil }
-        return ProcessSamples(samples: found.samples, coreCount: found.coreCount, takenAt: now)
-    }
-
-    private func addPoint(_ light: LightSample, _ samples: ProcessSamples?, at now: Date) {
-        lastPoint = now
-        guard
-            let point = BackgroundPoint.make(
-                light: light, processes: samples, takenAt: now, processesPerPoint: settings.history.processesPerPoint)
-        else { return }
-        buffer.append(point)
-    }
-
-    private func flushIsDue(_ now: Date) -> Bool {
-        guard let last = lastFlush else {
-            lastFlush = now
-            return false
-        }
-        return now.timeIntervalSince(last) >= Self.flushEvery
-    }
-
-    private func alert(at now: Date) async {
-        let due = ledger.toDeliver(
-            problems: judge.problems(at: now), now: now, mutedUntil: muted(), enabled: enabled())
-        for problem in due { await deliverer.deliver(problem) }
-    }
-
-    private func finish(
-        _ light: LightSample, context: CollectorContext, governed: Bool, now: Date
-    ) -> CollectorState {
-        let background = settings.background
-        var next = Cadence.interval(for: context, tracking: judge.tracksSomething, limits: background)
-        if governed { next = .seconds(background.slowSeconds) }
-        state = CollectorState(
-            lastLight: light, problems: judge.problems(at: now), nextInterval: next, slowedByGovernor: governed,
-            ownMemoryBytes: governor.residentBytes, ownProcessorPercentLastHour: governor.lastHourPercent,
-            newStartupAlerted: newStartupAlerted)
-        return state
     }
 }

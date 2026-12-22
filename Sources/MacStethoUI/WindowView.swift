@@ -5,11 +5,18 @@ import SwiftUI
 public struct WindowView: View {
     private let content: ScreenContent
     private let send: (Command) -> Void
+    private let chooseFolder: @MainActor () -> String?
 
-    /// The window showing `content`, telling `send` what the user asks for.
-    public init(content: ScreenContent, send: @escaping (Command) -> Void) {
+    /// The window showing `content`, telling `send` what the user asks for. `chooseFolder` asks the user for a
+    /// folder and returns its name from the home folder, or nil if none was chosen. The window never reads the
+    /// Mac itself, so the app passes it in.
+    public init(
+        content: ScreenContent, send: @escaping (Command) -> Void,
+        chooseFolder: @escaping @MainActor () -> String? = { nil }
+    ) {
         self.content = content
         self.send = send
+        self.chooseFolder = chooseFolder
     }
 
     /// The window.
@@ -19,15 +26,21 @@ public struct WindowView: View {
                 SideRail(selected: content.page) { send(.select($0)) }
                 main
             }
-            .accessibilityHidden(content.showsCheckList)
+            .accessibilityHidden(content.showsCheckList || treatDialogOpen)
             if content.showsCheckList {
                 CheckListDialog { send(.hideCheckList) }
             }
+            if treatDialogOpen { TreatDialogs(treat: content.treat, send: send) }
             dialogs
         }
         .frame(width: Theme.windowSize.width, height: Theme.windowSize.height)
         .background { background }
         .ignoresSafeArea()
+    }
+
+    /// Whether the Prescription page's consent or "What happened" dialog is open.
+    private var treatDialogOpen: Bool {
+        content.page == .treat && TreatDialogs.isOpen(content.treat)
     }
 
     /// The one-time questions about checking in the background, one at a time.
@@ -87,6 +100,11 @@ public struct WindowView: View {
             }
         } else if [.processor, .memory].contains(content.page), progress != nil {
             stopButton
+        } else if content.page == .treat, content.treat.step == .picking, content.treat.total != nil {
+            Button(TreatWords.selectAllSafe) { send(.selectAllSafe) }
+                .buttonStyle(StethoButtonStyle(isFilled: false))
+                .disabled(!content.treat.canSelectAllSafe)
+                .opacity(content.treat.canSelectAllSafe ? 1 : 0.4)
         } else if let reread {
             Button("Read again") { send(reread) }.buttonStyle(StethoButtonStyle(isFilled: false))
         }
@@ -97,6 +115,7 @@ public struct WindowView: View {
         if content.page == .processes, content.processes.state == .ready { return .readProcesses }
         if content.page == .startup, content.startup.state == .ready { return .readStartup }
         if content.page == .battery { return .readBattery }
+        if content.page == .network, content.network.showsReadAgain { return .readNetwork }
         return nil
     }
 
@@ -127,11 +146,18 @@ public struct WindowView: View {
             } else {
                 BatteryPageView(content: content.battery, send: send)
             }
+        case .network:
+            if let progress {
+                CheckingView(progress: progress)
+            } else {
+                NetworkPageView(content: content.network, send: send)
+            }
         case .record: RecordView(tab: content.recordTab, history: content.history, report: content.report, send: send)
         case .settings:
             SettingsView(
                 tab: content.settingsTab, general: content.general, background: content.background,
-                ignored: content.ignored, send: send)
+                ignored: content.ignored, projectFolders: content.projectFolders, chooseFolder: chooseFolder,
+                send: send)
         default: NotBuiltView()
         }
     }

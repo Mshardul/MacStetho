@@ -37,10 +37,10 @@ custom_rules:
     excluded_match_kinds: [comment, doccomment, string]
     severity: error
   no_deletion_outside_actions:
-    message: "Only the actions module removes the user's files, after confirmation. The one other place is the history's own files, in HistoryFolder+Removal.swift, after Clear history is confirmed."
+    message: "Only the actions module removes the user's files, after confirmation. The other places are the history's own files, in HistoryFolder+Removal.swift, the day ledger, in DayLedgerFile.swift, after Clear history is confirmed, and the treatment flow's remover, in SystemRemover.swift, which only runs after confirmation and RemovalGuard."
     regex: '\b(removeItem|trashItem|unlink|unlinkat|rmdir|removefile)\s*\('
     included: 'Sources/.*\.swift'
-    excluded: 'Sources/MacStethoActions/.*|Sources/MacStethoHistory/HistoryFolder\+Removal\.swift'
+    excluded: 'Sources/MacStethoActions/.*|Sources/MacStethoHistory/HistoryFolder\+Removal\.swift|Sources/MacStethoSystem/DayLedgerFile\.swift|Sources/MacStethoSystem/SystemRemover\.swift'
     excluded_match_kinds: [comment, doccomment, string]
     severity: error
   no_network_outside_updater:

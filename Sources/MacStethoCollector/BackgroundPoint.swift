@@ -7,7 +7,8 @@ import MacStethoHistory
 public enum BackgroundPoint {
     /// The point for a light sample and, if one was read, a process read. `nil` when nothing was read.
     public static func make(
-        light: LightSample, processes: ProcessSamples?, takenAt: Date, processesPerPoint: Int
+        light: LightSample, processes: ProcessSamples?, takenAt: Date, processesPerPoint: Int,
+        networkToday: WholeMacToday? = nil
     ) -> HistoryPoint? {
         var readings: [HistoryReading] = []
         func add(_ check: String, _ name: String, _ value: Double?, _ unit: MetricUnit) {
@@ -25,6 +26,10 @@ public enum BackgroundPoint {
         add("diskSpace", "totalBytes", light.diskTotalBytes.map(Double.init), .bytes)
         add("battery", "chargePercent", light.batteryPercent, .percent)
         add("battery", "capacityPercent", light.capacityPercent, .percent)
+        add("network", "receivedTodayBytes", networkToday.map { Double($0.receivedBytes) }, .bytes)
+        add("network", "sentTodayBytes", networkToday.map { Double($0.sentBytes) }, .bytes)
+        add("network", "receiveRate", light.networkReceiveRate, .bytes)
+        add("network", "sendRate", light.networkSendRate, .bytes)
         guard !readings.isEmpty else { return nil }
         return HistoryPoint(
             takenAt: takenAt, readings: readings, processes: busiest(last ?? [], count: processesPerPoint))

@@ -52,6 +52,30 @@ final class SavedChoices {
         }
     }
 
+    /// The folders to look in for projects, named from the home folder: the chosen ones, or the guess.
+    var projectFolders: [String] {
+        current.projectFoldersInUse
+    }
+
+    /// Where projects usually live, named from the home folder. Used until the user chooses.
+    static let guessedProjectFolders = Preferences.guessedProjectFolders
+
+    /// Saves the folders that hold projects, named from the home folder. `nil` goes back to the guess.
+    func setProjectFolders(_ folders: [String]?) {
+        enqueue {
+            var changed = self.current
+            changed.projectFolders = folders
+            do {
+                try await self.store.save(changed)
+                self.current = changed
+                self.message = nil
+                self.notice = nil
+            } catch {
+                self.message = "I could not save that, so nothing was changed."
+            }
+        }
+    }
+
     func setBackground(_ change: @escaping @Sendable (inout BackgroundChoices) -> Void) {
         enqueue {
             var changed = self.current

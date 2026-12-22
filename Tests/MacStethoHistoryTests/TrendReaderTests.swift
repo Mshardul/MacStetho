@@ -99,6 +99,28 @@ private func swapLine(_ sizes: [Double], daysApart: Double = 0.75) -> [HistoryPo
     #expect(reader.findings(in: growing([0.4, 0.55, 0.7, nil, 0.9, 1.0, 1.1]), now: madeUpTime).isEmpty)
 }
 
+@Test func networkTrafficRateIsReceivePlusSendAndAMissingRateIsAGap() {
+    func point(_ minutesAgo: Double, receive: Double?, send: Double?) -> HistoryPoint {
+        var readings: [HistoryReading] = []
+        if let receive {
+            readings.append(HistoryReading(checkID: "network", name: "receiveRate", value: receive, unit: .bytes))
+        }
+        if let send {
+            readings.append(HistoryReading(checkID: "network", name: "sendRate", value: send, unit: .bytes))
+        }
+        return HistoryPoint(
+            takenAt: madeUpTime.addingTimeInterval(-minutesAgo * 60), readings: readings, processes: [])
+    }
+    let line = reader.series(
+        .networkTrafficRate,
+        in: [
+            point(30, receive: 1_000_000, send: 200_000), point(15, receive: 2_000_000, send: nil),
+            point(0, receive: 2_400_000, send: 800_000),
+        ])
+    #expect(line.map(\.value) == [1_200_000, 3_200_000])
+    #expect(line.count == 2 && !reader.hasEnoughForGraph(line))
+}
+
 @Test func nothingPersonalInTrendText() throws {
     let swap = swapLine([1.4, 1.6, 2.0, 2.6, 3.1])
     let found = reader.findings(in: swap + growing([0.4, 0.55, 0.7, 0.9, 1.1]), now: madeUpTime)

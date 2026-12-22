@@ -7,8 +7,13 @@ struct ModalCard<Extra: View>: View {
     let title: String
     let text: String
     let confirm: String
-    let cancel: String
+    /// The button that answers no. Nil for a dialog with one button, which still answers no when pressed outside.
+    let cancel: String?
     let answer: (Bool) -> Void
+    /// The doctor's face.
+    var mood: Mood = .content
+    /// Whether the main button can be pressed.
+    var canConfirm = true
     @ViewBuilder let extra: Extra
 
     var body: some View {
@@ -23,17 +28,22 @@ struct ModalCard<Extra: View>: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: Theme.Space.large) {
             HStack(spacing: Theme.Space.large) {
-                DoctorView(mood: .content, size: 76)
+                DoctorView(mood: mood, size: 76)
                 Text(title).type(.display, 21, 700).foregroundStyle(Theme.Palette.textBright)
             }
             Text(text).type(.body, 14).foregroundStyle(Theme.Palette.textMute)
             extra
             HStack(spacing: Theme.Space.medium) {
                 Spacer()
-                Button(cancel) { answer(false) }
-                    .buttonStyle(StethoButtonStyle(isFilled: false))
-                    .keyboardShortcut(.cancelAction)
-                Button(confirm) { answer(true) }.buttonStyle(StethoButtonStyle())
+                if let cancel {
+                    Button(cancel) { answer(false) }
+                        .buttonStyle(StethoButtonStyle(isFilled: false))
+                        .keyboardShortcut(.cancelAction)
+                }
+                Button(confirm) { answer(true) }
+                    .buttonStyle(StethoButtonStyle())
+                    .disabled(!canConfirm)
+                    .opacity(canConfirm ? 1 : 0.4)
             }
         }
         .padding(Theme.Space.xlarge)

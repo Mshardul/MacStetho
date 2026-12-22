@@ -2,6 +2,7 @@ import Foundation
 import MacStethoCore
 import MacStethoHistory
 import MacStethoSettings
+import NetworkCheck
 import Observation
 
 /// The saved checkups as the window needs them: what is kept, what each checkup adds, and clearing.
@@ -30,10 +31,17 @@ final class HistoryKeeper {
     @ObservationIgnored private var pending: Task<Void, Never>?
     private let store: any HistoryStoring
     private let now: @Sendable () -> Date
+    private let ledger: NetworkLedger?
+    private let ledgerFile: (any DayLedgerClearing)?
 
-    init(store: any HistoryStoring, now: @escaping @Sendable () -> Date) {
+    init(
+        store: any HistoryStoring, now: @escaping @Sendable () -> Date, ledger: NetworkLedger? = nil,
+        ledgerFile: (any DayLedgerClearing)? = nil
+    ) {
         self.store = store
         self.now = now
+        self.ledger = ledger
+        self.ledgerFile = ledgerFile
     }
 
     /// Reads what is kept.
@@ -73,6 +81,8 @@ final class HistoryKeeper {
         pending = Task {
             await previous?.value
             let cleared = (try? await store.clear()) != nil
+            ledger?.clear()
+            try? ledgerFile?.clear()
             await read(keepDays: keepDays)
             justCleared = cleared
         }

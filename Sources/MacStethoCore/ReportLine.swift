@@ -15,6 +15,10 @@ public struct ReportLine: Equatable, Sendable {
         case count(Int)
         /// A number of bytes of memory, said as whole gigabytes of 1,073,741,824 bytes.
         case memoryGigabytes(Double, FloatingPointRoundingRule)
+        /// A number of bytes, said as gigabytes with one decimal, counted as 1,000,000,000 bytes.
+        case decimalGigabytes(Double)
+        /// A rate in bytes per second, said as megabytes per second with one decimal, counted as 1,000,000 bytes.
+        case megabytesPerSecond(Double)
 
         /// Whether two parts say the same.
         public static func == (lhs: Part, rhs: Part) -> Bool {
@@ -29,6 +33,10 @@ public struct ReportLine: Equatable, Sendable {
                 left == right
             case (.memoryGigabytes(let left, let leftRule), .memoryGigabytes(let right, let rightRule)):
                 left == right && leftRule == rightRule
+            case (.decimalGigabytes(let left), .decimalGigabytes(let right)):
+                left == right
+            case (.megabytesPerSecond(let left), .megabytesPerSecond(let right)):
+                left == right
             default:
                 false
             }
